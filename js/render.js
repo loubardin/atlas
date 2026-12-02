@@ -1,6 +1,6 @@
 // Rendu Canvas de la géographie. Aucune donnée n'est modifiée : le thème ne
 // fait que décider COMMENT dessiner chaque entité réelle.
-import { mix, alpha, shade, rgb } from './color.js?v=20261203003006';
+import { mix, alpha, shade, rgb } from './color.js?v=20261203004029';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const fade = (z, r) => r ? clamp((z - r[0]) / (r[1] - r[0]), 0, 1) : 1;
@@ -104,8 +104,8 @@ export class Renderer {
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
     ctx.fillStyle = T.paper.color; ctx.fillRect(bx, by, bw, bh);
-    if (T.paper.mottle > 0) {
-      ctx.globalAlpha = T.paper.mottle;
+    if (T.paper.mottle * S('paperTex') > 0) {
+      ctx.globalAlpha = Math.min(1, T.paper.mottle * S('paperTex'));
       ctx.fillStyle = this.pattern('mottle', 1, () => this.mottleTile(), 1400);
       ctx.fillRect(bx, by, bw, bh);
       ctx.globalAlpha = 1;
@@ -113,16 +113,17 @@ export class Renderer {
     yield;
 
     // --- Champs : ton légèrement varié par parcelle ---
-    const F = Ly.fields;
-    if (F.visible) {
+    const F = Ly.fields, sa = S('surfaces');
+    if (F.visible && sa > 0) {
       const n = 5;
       for (const c of this.grid.fields.visible(r)) {
         for (let t = 0; t < n; t++) {
           const p = this.grid.fields.path(c, 't' + t, i => hash(i) % n === t);
           if (!p) continue;
-          ctx.fillStyle = shade(F.fill, (t - 2) / 2 * F.jitter);
+          ctx.globalAlpha = sa; ctx.fillStyle = shade(F.fill, (t - 2) / 2 * F.jitter * S('fieldJitter'));
           ctx.fill(p, 'evenodd');
         }
+        ctx.globalAlpha = 1;
         if (F.width > 0) { ctx.strokeStyle = F.stroke; ctx.lineWidth = F.width * S('outlines') * this.dpr * px; ctx.stroke(this.grid.fields.path(c)); }
         yield;
       }
@@ -134,7 +135,7 @@ export class Renderer {
       const rows = S('vineRows');
       for (const c of this.grid.vines.visible(r)) {
         const p = this.grid.vines.path(c);
-        ctx.fillStyle = V.fill; ctx.fill(p, 'evenodd');
+        ctx.globalAlpha = sa; ctx.fillStyle = V.fill; ctx.fill(p, 'evenodd'); ctx.globalAlpha = 1;
         if (rows > 0) for (const i of c.idx) if (inRect(this.L.vines[i], r)) this.vineRows(i, rows);
         if (V.width > 0) { ctx.strokeStyle = V.stroke; ctx.lineWidth = V.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
         yield;
@@ -147,16 +148,18 @@ export class Renderer {
       const trees = S('trees');
       for (const c of this.grid.forest.visible(r)) {
         const p = this.grid.forest.path(c);
-        ctx.fillStyle = Fo.fill; ctx.fill(p, 'evenodd');
+        ctx.globalAlpha = sa; ctx.fillStyle = Fo.fill; ctx.fill(p, 'evenodd');
         if (trees > 0) {
-          ctx.globalAlpha = trees;
+          ctx.globalAlpha = trees * sa;
           ctx.fillStyle = this.treePattern();
           ctx.fill(p, 'evenodd');
           ctx.globalAlpha = 1;
         }
-        if (Fo.edge > 0) {
+        ctx.globalAlpha = 1;
+        const edge = Fo.edge * S('forestEdge');
+        if (edge > 0) {
           ctx.save(); ctx.clip(p, 'evenodd');
-          ctx.strokeStyle = alpha(Fo.stroke, Fo.edge);
+          ctx.strokeStyle = alpha(Fo.stroke, Math.min(1, edge));
           ctx.lineWidth = Math.max(9, 5 * this.dpr * px); ctx.stroke(p);
           ctx.restore();
         }
@@ -181,7 +184,7 @@ export class Renderer {
     // --- Eau : plans d'eau avec lignes de rivage gravées ---
     const W = Ly.water;
     if (W.visible) {
-      const lining = fade(z, T.lod.waterLining);
+      const lining = S('waterLining');
       for (const c of this.grid.water.visible(r)) {
         const p = this.grid.water.path(c);
         ctx.fillStyle = W.fill; ctx.fill(p, 'evenodd');
@@ -207,7 +210,7 @@ export class Renderer {
     if (WL.visible && lw(WL, 'waterlines') > 0) {
       const w = lw(WL, 'waterlines');
       const cells = this.grid.waterlines.visible(r, w);
-      ctx.strokeStyle = WL.stroke; ctx.lineWidth = w + 1.6 * this.dpr * px;
+      ctx.strokeStyle = WL.stroke; ctx.lineWidth = w + 1.6 * S('casing') * this.dpr * px;
       for (const c of cells) ctx.stroke(this.grid.waterlines.path(c));
       if (w * k > 2.5) {
         ctx.strokeStyle = WL.fill; ctx.lineWidth = w;
@@ -250,7 +253,7 @@ export class Renderer {
     for (const n of roads) cellsOf[n] = this.grid[n].visible(r, lw(Ly[n], n));
     for (const n of roads) {
       const L = Ly[n], w = lw(L, n);
-      ctx.strokeStyle = L.stroke; ctx.lineWidth = w + 2 * L.casingPx * this.dpr * px;
+      ctx.strokeStyle = L.stroke; ctx.lineWidth = w + 2 * L.casingPx * S('casing') * this.dpr * px;
       for (const c of cellsOf[n]) ctx.stroke(this.grid[n].path(c));
       yield;
     }
@@ -288,44 +291,62 @@ export class Renderer {
   }
 
   *buildings(a) {
-    const ctx = this.ctx, T = this.T, B = T.layers.buildings, Hs = T.historic, z = this.z, k = this.k, px = 1 / k, r = this.r;
-    const G = this.grid.buildings, hist = this.bHist, histOn = Hs.visible && this.ann.historic;
+    const ctx = this.ctx, T = this.T, B = T.layers.buildings, z = this.z, k = this.k, px = 1 / k, r = this.r;
+    const G = this.grid.buildings, S = this.S;
     const cells = G.visible(r);
-    const n = 4;
-    const tone = i => hash(i + 7) % n;
-    ctx.globalAlpha = a;
+    const n = 4, tone = i => hash(i + 7) % n, jit = B.jitter * S('bJitter');
+    const round = S('bRound');             // m : arrondi vectoriel (trait rond de même couleur)
+    const merge = S('bMerge');             // m : fusion (fermeture morphologique sur image)
+    const sh = S('bShadow'), ol = S('bOutline'), olW = B.width * S('bOutlineW') * this.dpr * px * clamp(z / 8, 0.6, 1.4);
+    const [sox, soy] = B.shadowOffset, sl = S('bShadowLen');
+    const sm = Math.max(1, 1.2 * this.dpr * px / Math.hypot(sox, soy)) * sl;
 
-    // Ombre portée (lumière nord-ouest, convention des cartes anciennes)
-    const S = this.S, sh = S('bShadow');
-    if (sh > 0) {
-      const [ox, oy] = B.shadowOffset;
-      const m = Math.max(1, 1.2 * this.dpr * px / Math.hypot(ox, oy));
-      ctx.save(); ctx.translate(ox * m, oy * m);
-      ctx.fillStyle = alpha(B.shadow, sh);
-      for (const c of cells) ctx.fill(G.path(c), 'evenodd');
+    // Remplit (et arrondit) toutes les emprises visibles avec une couleur donnée ou par tons
+    const fillAll = (g, color) => {
+      g.lineJoin = 'round';
+      for (const c of cells) {
+        for (let t = 0; t < n; t++) {
+          const p = G.path(c, 't' + t, i => tone(i) === t);
+          if (!p) continue;
+          const col = color || shade(B.fill, (t - 1.5) / 1.5 * jit);
+          g.fillStyle = col; g.fill(p, 'evenodd');
+          if (round * k >= 0.3) { g.strokeStyle = col; g.lineWidth = round * 2; g.stroke(p); }
+        }
+      }
+    };
+
+    if (merge * k >= 0.75) {
+      // Fusion : rendu sur masque à part, puis ombre / contour / aplat en copies teintées
+      const m = this.mergeMask(cells, merge, round);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      const draw = (img, dx = 0, dy = 0) => ctx.drawImage(img, dx, dy, m.w, m.h);
+      if (sh > 0) { ctx.globalAlpha = a * sh; draw(this.tint(m.c, B.shadow, 'sh'), sox * sm * k, soy * sm * k); }
+      if (ol > 0) { ctx.globalAlpha = a * ol; draw(this.outlineOf(m.c, olW * k * m.q, B.stroke)); }
+      ctx.globalAlpha = a; draw(m.c);
       ctx.restore();
-      yield;
-    }
-
-    // Fusion / arrondi : morphologie sur image, géométrie source intacte
-    const dm = S('bMerge') * k, dr = S('bRound') * k;
-    if (dm >= 0.75 || dr >= 0.75) {
-      ctx.globalAlpha = 1;
-      this.morph(cells, a, S('bMerge'), dm, dr, tone, n);
       return;
     }
 
-    for (const c of cells) {
-      for (let t = 0; t < n; t++) {
-        const p = G.path(c, 't' + t, i => tone(i) === t && !(histOn && hist[i]));
-        if (p) { ctx.fillStyle = shade(B.fill, (t - 1.5) / 1.5 * B.jitter); ctx.fill(p, 'evenodd'); }
-      }
-      if (histOn) {
-        const p = G.path(c, 'h', i => hist[i]);
-        if (p) { ctx.fillStyle = Hs.roof; ctx.fill(p, 'evenodd'); }
-      }
+    ctx.globalAlpha = a;
+    // Ombre portée (lumière nord-ouest, convention des cartes anciennes)
+    if (sh > 0) {
+      ctx.save(); ctx.translate(sox * sm, soy * sm);
+      ctx.globalAlpha = a * sh;
+      fillAll(ctx, B.shadow);
+      ctx.restore();
       yield;
     }
+    const rounded = round * k >= 0.3;
+    // Avec arrondi, le contour est une bande extérieure tracée AVANT l'aplat
+    if (ol > 0 && olW > 0 && rounded) {
+      ctx.globalAlpha = a * ol; ctx.strokeStyle = B.stroke; ctx.lineJoin = 'round';
+      ctx.lineWidth = round * 2 + olW * 2;
+      for (const c of cells) { const p = G.path(c); if (p) ctx.stroke(p); }
+    }
+    ctx.globalAlpha = a;
+    fillAll(ctx, null);
+    yield;
 
     // Toitures : pans dessinés dans le rectangle orienté de chaque emprise
     // réelle, puis découpés par l'emprise elle-même (géométrie intacte).
@@ -337,92 +358,76 @@ export class Renderer {
         for (const i of c.idx) {
           const f = L[i];
           if (!inRect(f, r) || f[10] < 0.72 || f[11] > 16 || f[8] < 3.5) continue;
-          this.roof(f, i, roofs, histOn && hist[i]);
+          this.roof(f, i, roofs, false);
           if (++budget % 60 === 0) yield;
         }
       }
     }
 
-    const ol = S('bOutline');
-    if (ol > 0 && B.width > 0) {
-      ctx.lineWidth = B.width * this.dpr * px * clamp(z / 8, 0.6, 1.4);
-      for (const c of cells) {
-        const ink = B.stroke;
-        ctx.strokeStyle = alpha(ink, ol);
-        const p = histOn ? G.path(c, 'nh', i => !hist[i]) : G.path(c);
-        if (p) ctx.stroke(p);
-        if (histOn) {
-          const q = G.path(c, 'h', i => hist[i]);
-          if (q) { ctx.strokeStyle = alpha(Hs.ink, ol); ctx.lineWidth *= 1.25; ctx.stroke(q); ctx.lineWidth /= 1.25; }
-        }
-      }
+    // Sans arrondi, contour centré sur l'arête réelle, APRÈS l'aplat
+    if (ol > 0 && olW > 0 && !rounded) {
+      ctx.globalAlpha = a * ol; ctx.strokeStyle = B.stroke; ctx.lineWidth = olW;
+      for (const c of cells) { const p = G.path(c); if (p) ctx.stroke(p); }
     }
     ctx.globalAlpha = 1;
   }
 
-  // Fermeture (fusion à distance d) puis ouverture (arrondi r), en pixels :
-  //  - dilatation exacte par le tracé vectoriel (trait rond de largeur 2d) ;
-  //  - érosion = intersection de copies décalées sur un cercle (destination-in) ;
-  //  - dilatation de l'ouverture = union de copies décalées (source-over).
-  morph(cells, a, mergeW, dm, dr, tone, n) {
-    const ctx = this.ctx, T = this.T, B = T.layers.buildings, Hs = T.historic, G = this.grid.buildings;
-    const hist = this.bHist, histOn = Hs.visible && this.ann.historic;
-    // Demi-résolution dès que les rayons dépassent quelques pixels :
-    // 4× moins de pixels, contours lissés au ré-agrandissement.
-    const q = Math.max(dm, dr) > 5 ? 0.5 : 1;
-    dm *= q; dr *= q;
-    const W = Math.ceil(ctx.canvas.width * q), H = Math.ceil(ctx.canvas.height * q);
+  // Fermeture morphologique (fusion) à demi-résolution : dilatation vectorielle
+  // exacte (trait rond de largeur 2d), puis érosion par intersection de copies
+  // décalées sur un cercle. Géométrie source intacte.
+  mergeMask(cells, merge, round) {
+    const ctx = this.ctx, B = this.T.layers.buildings, G = this.grid.buildings, k = this.k;
+    const q = 0.5, W = Math.ceil(ctx.canvas.width * q), H = Math.ceil(ctx.canvas.height * q);
     const A = this.surface('mA', W, H), Bc = this.surface('mB', W, H);
-    const gA = A.getContext('2d'), gB = Bc.getContext('2d');
-    for (const g of [gA, gB]) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); }
+    const gA = A.getContext('2d');
+    gA.setTransform(1, 0, 0, 1, 0, 0); gA.globalCompositeOperation = 'source-over'; gA.globalAlpha = 1; gA.clearRect(0, 0, W, H);
     const m = ctx.getTransform(); gA.setTransform(m.a * q, 0, 0, m.d * q, m.e * q, m.f * q);
-    gA.lineJoin = 'round'; gA.lineCap = 'round';
-    const paint = (p, color) => {
-      gA.fillStyle = color; gA.fill(p, 'evenodd');
-      if (dm >= 0.75) { gA.strokeStyle = color; gA.lineWidth = mergeW * 2; gA.stroke(p); }
-    };
-    for (const c of cells) {
-      const p = histOn ? G.path(c, 'nh', i => !hist[i]) : G.path(c);
-      if (p) paint(p, B.fill);
-      if (histOn) { const h = G.path(c, 'h', i => hist[i]); if (h) paint(h, Hs.roof); }
-    }
+    gA.lineJoin = 'round'; gA.fillStyle = gA.strokeStyle = B.fill;
+    gA.lineWidth = merge + round * 2;
+    for (const c of cells) { const p = G.path(c); if (p) { gA.fill(p, 'evenodd'); gA.stroke(p); } }
     gA.setTransform(1, 0, 0, 1, 0, 0);
-    const ring = (rad, steps) => Array.from({ length: steps }, (_, i) => [Math.cos(i / steps * 2 * Math.PI) * rad, Math.sin(i / steps * 2 * Math.PI) * rad]);
-    const steps = rad => Math.max(8, Math.min(48, Math.round(rad * 2 * Math.PI / 1.5)));
-    // src -> dst : érosion (intersection) de rayon rad
-    const erode = (src, dst, rad) => {
-      const g = dst.getContext('2d');
-      g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
-      g.globalCompositeOperation = 'destination-in';
-      for (const [dx, dy] of ring(rad, steps(rad))) g.drawImage(src, dx, dy);
-      g.globalCompositeOperation = 'source-over';
-    };
-    // src -> dst : dilatation (union) de rayon rad
-    const dilate = (src, dst, rad) => {
-      const g = dst.getContext('2d');
-      g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
-      g.globalCompositeOperation = 'source-over';
-      for (const [dx, dy] of [...ring(rad, steps(rad)), ...ring(rad / 2, 8)]) g.drawImage(src, dx, dy);
-    };
-    let cur = A, other = Bc;
-    if (dm >= 0.75) { erode(cur, other, dm); [cur, other] = [other, cur]; }
-    if (dr >= 0.75) {
-      erode(cur, other, dr); [cur, other] = [other, cur];
-      dilate(cur, other, dr); [cur, other] = [other, cur];
+    const rad = merge / 2 * k * q, steps = Math.max(8, Math.min(40, Math.round(rad * 2 * Math.PI / 1.5)));
+    const g = Bc.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'copy'; g.drawImage(A, 0, 0);
+    g.globalCompositeOperation = 'destination-in';
+    for (const fr of [1, 0.66, 0.33]) {
+      const st = Math.max(6, Math.round(steps * fr));
+      for (let s = 0; s < st; s++) { const t = (s + fr) / st * 2 * Math.PI; g.drawImage(A, Math.cos(t) * rad * fr, Math.sin(t) * rad * fr); }
     }
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = a;
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(cur, 0, 0, W / q, H / q);
-    ctx.restore();
+    g.globalCompositeOperation = 'source-over';
+    return { c: Bc, w: W / q, h: H / q, q };
+  }
+
+  // Copie teintée d'un masque (même forme, couleur unie)
+  tint(src, color, name) {
+    const c = this.surface('t' + name, src.width, src.height), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    return c;
+  }
+
+  // Contour d'un masque : copie dilatée (anneau de décalages) teintée à l'encre
+  outlineOf(src, w, color) {
+    const c = this.surface('ol', src.width, src.height), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    const rad = Math.max(0.6, w);
+    for (let s = 0; s < 12; s++) { const t = s / 12 * 2 * Math.PI; g.drawImage(src, Math.cos(t) * rad, Math.sin(t) * rad); }
+    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+    g.globalCompositeOperation = 'source-over';
+    return c;
   }
 
   surface(name, w, h) {
     const root = Object.getPrototypeOf(this), key = name + w + 'x' + h;
     root.surfaces ??= new Map();
     let c = root.surfaces.get(key);
-    if (!c) { c = canvas(w, h); root.surfaces.set(key, c); }
+    if (!c) {
+      for (const [k2, c2] of root.surfaces) if (k2.startsWith(name) && root.surfaces.size > 8) root.surfaces.delete(k2);
+      c = canvas(w, h); root.surfaces.set(key, c);
+    }
     return c;
   }
 
@@ -445,7 +450,7 @@ export class Renderer {
       ctx.fillStyle = d > 0 ? alpha(B.roofLight, d * a * B.roofContrast) : alpha(B.roofDark, -d * a * B.roofContrast * 0.85);
       ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill();
     }
-    ctx.strokeStyle = alpha(isHist ? this.T.historic.ink : B.stroke, 0.55 * a);
+    ctx.strokeStyle = alpha(B.stroke, 0.55 * a);
     ctx.lineWidth = 0.45 * this.dpr / this.k * Math.min(2, this.z / 10);
     ctx.beginPath(); ctx.moveTo(...R1); ctx.lineTo(...R2);
     if (ridge < hl) { ctx.moveTo(...A); ctx.lineTo(...R1); ctx.lineTo(...D); ctx.moveTo(...Bq); ctx.lineTo(...R2); ctx.lineTo(...C); }
@@ -494,13 +499,13 @@ export class Renderer {
   }
 
   treePattern() {
-    const Fo = this.T.layers.forest, size = Fo.crown * 9;
+    const Fo = this.T.layers.forest, crown = Fo.crown * this.S('treeSize'), size = crown * 9;
     const px = clamp(2 ** Math.ceil(Math.log2(size * this.k)), 32, 512);
-    return this.pattern('trees', px, () => this.treeTile(px, size), size);
+    return this.pattern('trees', px + ':' + crown.toFixed(2), () => this.treeTile(px, size, crown), size);
   }
 
-  treeTile(px, size) {
-    const Fo = this.T.layers.forest;
+  treeTile(px, size, crownSize) {
+    const Fo = { ...this.T.layers.forest, crown: crownSize };
     const c = canvas(px, px), g = c.getContext('2d'), s = px / size, rnd = rng(42);
     const crowns = [];
     // Échantillonnage de type « disque de Poisson » simplifié

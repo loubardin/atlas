@@ -2,7 +2,7 @@
 // Les fiches sont rattachées au bâtiment par son centre (stable tant que la
 // géométrie ne change pas) ; mémorisées sur l'appareil, exportables, et
 // complétées par data/fiches.json (fiches publiées dans le dépôt).
-import { alpha } from './color.js?v=20261203003006';
+import { alpha } from './color.js?v=20261203004029';
 
 const KEY = 'atlas.fiches';
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Autre'];
@@ -140,7 +140,7 @@ export class Selection {
   }
 
   // ---------- Dessin (par-dessus la carte, à chaque image) ----------
-  draw(ctx, v, dpr, T) {
+  draw(ctx, v, dpr, T, S = () => 1) {
     const now = performance.now(), dt = Math.min(100, now - this.last); this.last = now;
     const target = this.sel >= 0 ? 1 : 0;
     this.a += (target - this.a) * Math.min(1, dt / 160);
@@ -163,7 +163,7 @@ export class Selection {
       ctx.strokeStyle = alpha(accent, 0.35 * this.a); ctx.lineWidth = 7 * dpr / k; ctx.stroke(p);
       ctx.strokeStyle = alpha(accent, this.a); ctx.lineWidth = 2.2 * dpr / k; ctx.stroke(p);
     }
-    const pulsing = this.drawMarkers(ctx, v, dpr, T, now);
+    const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     return this.a !== target || pulsing;
   }
@@ -175,7 +175,7 @@ export class Selection {
   // ---------- Marqueurs de « quête » ----------
   // Taille constante à l'écran, visibles à tous les zooms, au-dessus de tout.
   // Hors champ : flèche au bord de l'écran dans la direction de la maison.
-  drawMarkers(ctx, v, dpr, T, now) {
+  drawMarkers(ctx, v, dpr, T, now, qs = 1) {
     const list = [];
     for (const [key, d] of Object.entries(this.fiches)) {
       const i = this.byKey.get(key);
@@ -194,8 +194,9 @@ export class Selection {
       const x = (f[5] - v.cx) * v.s + v.W / 2, y = (f[6] - v.cy) * v.s + v.H / 2;
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
+      if (qs < 0.05) continue;
       if (on) {
-        const r = i === this.sel ? 14 : 12;
+        const r = (i === this.sel ? 14 : 12) * qs;
         if (pulse || i === this.sel) {
           const t = i === this.sel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;

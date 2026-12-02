@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203003006';
+import { LEVELS, PARAMS } from './scales.js?v=20261203004029';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -192,6 +192,14 @@ export class UI {
       b.onclick = () => this.pickLevel(i); lv.append(b);
     });
     box.innerHTML = ''; this.rows = {};
+    {
+      const d = document.createElement('div'); d.className = 'row';
+      d.innerHTML = `<label class="grow">Qualité d’affichage</label><select aria-label="Qualité d’affichage"><option value="3">Maximale</option><option value="2">Équilibrée</option><option value="1.5">Économie</option></select>`;
+      const q = d.querySelector('select'); q.value = String(app.quality());
+      q.onchange = () => app.setQuality(+q.value);
+      box.append(d);
+      const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Valable pour tous les niveaux. Les réglages ci-dessous s’appliquent au niveau choisi.'; box.append(h);
+    }
     let group = null, raf = 0;
     const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; app.rerender(); }); };
     for (const [key, label, g, min, max, step, unit] of PARAMS) {

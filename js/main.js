@@ -1,11 +1,11 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203003006';
-import { Renderer, grainTile } from './render.js?v=20261203003006';
-import { Labels } from './labels.js?v=20261203003006';
-import { Themes } from './theme.js?v=20261203003006';
-import { UI } from './ui.js?v=20261203003006';
-import { Selection } from './select.js?v=20261203003006';
-import { Scales } from './scales.js?v=20261203003006';
+import { View } from './view.js?v=20261203004029';
+import { Renderer, grainTile } from './render.js?v=20261203004029';
+import { Labels } from './labels.js?v=20261203004029';
+import { Themes } from './theme.js?v=20261203004029';
+import { UI } from './ui.js?v=20261203004029';
+import { Selection } from './select.js?v=20261203004029';
+import { Scales } from './scales.js?v=20261203004029';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -13,7 +13,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203003006'; // estampillé par tools/bump.py
+const V = '20261203004029'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -34,7 +34,8 @@ let overview = null, ovK = 0; // carte entière pré-rendue (fond pendant les ge
 let grain = null;
 
 function size() {
-  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  let q = 3; try { q = +localStorage.getItem('atlas.quality') || 3; } catch {}
+  dpr = Math.min(window.devicePixelRatio || 1, q);
   view.resize();
   W = Math.round(view.W * dpr); H = Math.round(view.H * dpr);
   for (const c of [cv, base, scratch]) { c.width = W; c.height = H; }
@@ -100,7 +101,8 @@ function frame() {
 
   // Nouvelle image nette nécessaire ?
   if (!same(baseView, v) && (!job || !view.busy && !same(job.v, v))) {
-    if (!view.busy || cost < 9) {
+    // Doigts posés : aucun rendu, on déplace seulement la dernière image nette.
+    if (!view.busy || (!view.pointers.size && cost < 6)) {
       job = startJob(scratch, v, j => {
         job = null;
         cost = j.work;
@@ -109,7 +111,7 @@ function frame() {
       });
     }
   }
-  if (job && view.busy && cost >= 9) job = null; // le geste reprend : on abandonne
+  if (job && view.busy && (view.pointers.size || cost >= 6)) job = null; // le geste reprend : on abandonne
   if (job && pump(job, view.busy ? 6 : 12)) job = null;
 
   // Composition : vue d'ensemble en fond + dernière image nette transformée
@@ -119,14 +121,15 @@ function frame() {
   blit(overview, { cx: bx + bw / 2, cy: by + bh / 2, k: ovK }, v, overview.width, overview.height);
   if (baseView) blit(base, baseView, v, W, H);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (T.paper.grain > 0) {
-    ctx.globalAlpha = T.paper.grain;
+  const grainA = T.paper.grain * scales.at('paperTex', view.z);
+  if (grainA > 0) {
+    ctx.globalAlpha = Math.min(1, grainA);
     ctx.fillStyle = grain ??= ctx.createPattern(grainTile(), 'repeat');
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
   }
   labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
-  if (sel.draw(ctx, view.state(), dpr, T)) labelsBusy = true;
+  if (sel.draw(ctx, view.state(), dpr, T, scales.reader(view.z))) labelsBusy = true;
   ui.update(view.state());
   if (job || labelsBusy) request();
   if (!view.busy) saveHash();
@@ -158,6 +161,8 @@ const ui = new UI({
   view, themes, scales,
   extraPlaces: () => sel ? sel.places() : [], THEMES, labels: lab.labels, geo, ann,
   get theme() { return T; },
+  setQuality(q) { try { localStorage.setItem('atlas.quality', q); } catch {} size(); renderOverview(); },
+  quality() { try { return +localStorage.getItem('atlas.quality') || 3; } catch { return 3; } },
   rerender() { baseView = null; job = null; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); request(); },
   changed(full) {
     if (full) { loadFonts(); labels.widths.clear(); R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }

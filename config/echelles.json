@@ -19,6 +19,17 @@
   "lCommune":    [1, 1, 1, 1, 1, 1],
   "lPlace":      [1, 1, 1, 1, 1, 1],
   "lWater":      [1, 1, 1, 1, 1, 1],
-  "lAnnotation": [1, 1, 1, 1, 1, 1]
+  "bJitter":     [1, 1, 1, 1, 1, 1],
+  "bOutlineW":   [1, 1, 1, 1, 1, 1],
+  "bShadowLen":  [1, 1, 1, 1, 1, 1],
+  "casing":      [1, 1, 1, 1, 1, 1],
+  "surfaces":    [1, 1, 1, 1, 1, 1],
+  "fieldJitter": [1, 1, 1, 1, 1, 1],
+  "treeSize":    [1, 1, 1, 1, 1, 1],
+  "forestEdge":  [1, 1, 1, 1, 1, 1],
+  "waterLining": [0, 0, 1, 1, 1, 1],
+  "paperTex":    [1, 1, 1, 1, 1, 1],
+  "labelHalo":   [1, 1, 1, 1, 1, 1],
+  "qSize":       [1, 1, 1, 1, 1, 1]
  }
 }

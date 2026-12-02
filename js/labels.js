@@ -1,8 +1,8 @@
 // Étiquettes : placées en coordonnées écran (taille constante, toujours
 // lisibles), apparition/disparition progressive selon le zoom, collisions
 // résolues par priorité avec fondu.
-import { fade } from './render.js?v=20261203003006';
-import { alpha } from './color.js?v=20261203003006';
+import { fade } from './render.js?v=20261203004029';
+import { alpha } from './color.js?v=20261203004029';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
@@ -61,6 +61,7 @@ export class Labels {
 
   // Dessine toutes les étiquettes ; renvoie true si un fondu est en cours.
   draw(ctx, v, dpr, T, S = () => 1) {
+    this.S = S;
     const SK = { chief: 'lCommune', commune: 'lCommune', place: 'lPlace', annotation: 'lAnnotation', water: 'lWater' };
     if (!T.labels.visible) return false;
     const now = performance.now(), dt = Math.min(100, now - this.last); this.last = now;
@@ -139,7 +140,7 @@ export class Labels {
     const w = ws.reduce((p, q) => p + q, 0) + tr * (chars.length - 1);
     ctx.font = this.font(st, size);
     ctx.textAlign = 'left';
-    ctx.lineWidth = T.labels.haloPx;
+    ctx.lineWidth = T.labels.haloPx * (this.S ? this.S('labelHalo') : 1);
     ctx.strokeStyle = alpha(T.labels.halo, a * 0.92);
     ctx.fillStyle = alpha(color, a);
     for (const pass of ['stroke', 'fill']) {
@@ -153,7 +154,7 @@ export class Labels {
     const p0 = this.at(R, an.cur - wl / 2), p1 = this.at(R, an.cur + wl / 2);
     const flip = p1[0] < p0[0];
     ctx.font = this.font(st, size); ctx.textAlign = 'center';
-    ctx.lineWidth = T.labels.haloPx;
+    ctx.lineWidth = T.labels.haloPx * (this.S ? this.S('labelHalo') : 1);
     ctx.strokeStyle = alpha(T.labels.halo, an.a * 0.85);
     ctx.fillStyle = alpha(st.color, an.a);
     const off = size * 0.15;
