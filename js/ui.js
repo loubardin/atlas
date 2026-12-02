@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203004953';
+import { LEVELS, PARAMS } from './scales.js?v=20261203005623';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -16,6 +16,7 @@ const LAYERS = [
 const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
+  locate: '<path d="M12 3l7 17-7-4-7 4z"/>',
   home: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   brush: '<path d="M4 20c3 0 4-1.5 4-3.5S9.5 13 11 13s2.5 1.5 2.5 3S12 20 4 20z"/><path d="M12.5 13.5L20 4"/>',
@@ -41,6 +42,7 @@ export class UI {
     btn('plus', 'Zoomer', () => app.view.zoomAt(2, app.view.W / 2, app.view.H / 2, true));
     btn('minus', 'Dézoomer', () => app.view.zoomAt(0.5, app.view.W / 2, app.view.H / 2, true));
     btn('home', 'Recentrer', () => app.view.reset());
+    btn('locate', 'Ma position', () => app.locate());
     btn('search', 'Rechercher un lieu', () => this.openSheet('search'));
     btn('brush', 'Personnaliser la carte', () => this.openSheet('style'));
     btn('levels', 'Réglages par niveau de zoom', () => this.openSheet('scales'));

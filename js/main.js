@@ -1,11 +1,12 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203004953';
-import { Renderer, grainTile } from './render.js?v=20261203004953';
-import { Labels } from './labels.js?v=20261203004953';
-import { Themes } from './theme.js?v=20261203004953';
-import { UI } from './ui.js?v=20261203004953';
-import { Selection } from './select.js?v=20261203004953';
-import { Scales } from './scales.js?v=20261203004953';
+import { View } from './view.js?v=20261203005623';
+import { Renderer, grainTile } from './render.js?v=20261203005623';
+import { Labels } from './labels.js?v=20261203005623';
+import { Themes } from './theme.js?v=20261203005623';
+import { UI } from './ui.js?v=20261203005623';
+import { Selection } from './select.js?v=20261203005623';
+import { Locator } from './locate.js?v=20261203005623';
+import { Scales } from './scales.js?v=20261203005623';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -13,9 +14,12 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203004953'; // estampillé par tools/bump.py
+const V = '20261203005623'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
+
+// Calage GPS (absent tant que la GitHub Action ne l'a pas produit)
+const georef = await fetch(`data/georef.json?v=${V}`).then(r => r.ok ? r.json() : null).catch(() => null);
 
 const themes = new Themes(THEMES);
 let T = await themes.load(Themes.saved() || THEMES[0].id);
@@ -130,6 +134,7 @@ function frame() {
   }
   labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
   if (sel.draw(ctx, view.state(), dpr, T, scales.reader(view.z))) labelsBusy = true;
+  loc.draw(ctx, view.state(), dpr);
   ui.update(view.state());
   if (job || labelsBusy) request();
   if (!view.busy) saveHash();
@@ -159,7 +164,8 @@ function readHash() {
 let sel = null;
 const ui = new UI({
   view, themes, scales,
-  extraPlaces: () => sel ? sel.places() : [], THEMES, labels: lab.labels, geo, ann,
+  extraPlaces: () => sel ? sel.places() : [],
+  locate: () => loc.press(), THEMES, labels: lab.labels, geo, ann,
   get theme() { return T; },
   setQuality(q) { try { localStorage.setItem('atlas.quality', q); } catch {} size(); renderOverview(); },
   quality() { try { return +localStorage.getItem('atlas.quality') || 3; } catch { return 3; } },
@@ -175,6 +181,8 @@ const ui = new UI({
 view.onChange = () => { sel?.poke(); request(); };
 sel = new Selection({ geo, R, view, get ui() { return ui; }, request }, fichesPub);
 view.onTap = (x, y) => sel.tap(x, y);
+const loc = new Locator({ geo, view, request }, georef);
+stage.addEventListener('pointerdown', () => { loc.follow = false; });
 view.onLongPress = (x, y) => { const [wx, wy] = view.toWorld(x, y); sel.openPlace(wx, wy); };
 let rs = 0;
 window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); renderOverview(); }, 120); });

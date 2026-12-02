@@ -49,6 +49,9 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 #credit{position:fixed;right:calc(var(--sa-r) + 62px);bottom:calc(var(--sa-b) + 8px);font:10px -apple-system,sans-serif;color:var(--ink);opacity:.6;
   text-shadow:0 0 3px #f3e8cc;pointer-events:none}
 
+#toast{position:fixed;left:50%;top:calc(var(--sa-t) + 64px);transform:translate(-50%,-8px);max-width:min(360px,90vw);padding:9px 14px;border-radius:10px;
+  background:rgba(30,20,12,.88);color:#f8f0dc;font:14px/1.35 -apple-system,sans-serif;text-align:center;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
 .bare #title,.bare #tools,.bare #scale,.bare #credit{display:none}
 .bare #show{display:grid}
 
@@ -102,6 +105,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <div id="tools"></div>
 <button id="show" aria-label="Afficher les commandes"></button>
 <div id="scale"><div id="scalebar"></div><span id="scaletext"></span><span id="zoomtext"></span></div>
+<div id="toast" role="status"></div>
 <div id="credit">© OpenStreetMap · ODbL</div>
 
 <section class="sheet" id="search" hidden>
@@ -134,7 +138,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203004953';
+const VERSION = '20261203005623';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -146,6 +150,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203004953"></script>
+<script type="module" src="js/main.js?v=20261203005623"></script>
 </body>
 </html>
