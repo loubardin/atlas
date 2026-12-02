@@ -85,6 +85,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .srow label{font-size:15px}
 .srow output{font-size:14px;opacity:.75;font-variant-numeric:tabular-nums}
 .srow input{grid-column:1 / span 2;width:100%;accent-color:#6e4b2c}
+.ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
 </style>
@@ -108,6 +109,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
   <header><h2>Réglages par zoom</h2><small id="lvlnow"></small><button class="x" aria-label="Fermer"></button></header>
   <div id="lvls" role="tablist"></div>
   <div id="scalesBody" class="scroll"></div>
+  <p class="ver" id="ver"></p>
 </section>
 <section class="sheet" id="style" hidden>
   <header><h2>Personnaliser</h2><button class="x" aria-label="Fermer"></button></header>
@@ -117,7 +119,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203000046';
+const VERSION = '20261203000413';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -125,9 +127,10 @@ function checkUpdate() {
     if (tried !== j.v) location.replace(location.pathname + '?v=' + j.v + location.hash);
   }).catch(() => {});
 }
+addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElementById('ver').textContent = 'version ' + v.slice(6, 8) + '/' + v.slice(4, 6) + ' ' + v.slice(8, 10) + 'h' + v.slice(10, 12); });
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203000046"></script>
+<script type="module" src="js/main.js?v=20261203000413"></script>
 </body>
 </html>

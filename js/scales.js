@@ -27,12 +27,38 @@ export const PARAMS = [
 
 const KEY = 'atlas.scales';
 
+// Valeurs par défaut de la toute première version : sert de référence pour les
+// réglages enregistrés avant l'adoption automatique (ancien format).
+const LEGACY = {
+  bOpacity: [0.2, 1, 1, 1, 1, 1], trees: [0, 0, 0.6, 1, 1, 1], vineRows: [0, 0, 0, 1, 1, 1],
+  bMerge: [0, 0, 0, 0, 0, 0], bRound: [0, 0, 0, 0, 0, 0], bShadow: [0, 0, 0, 0, 0, 0],
+  bRoofs: [0, 0, 0, 0, 0, 0], bOutline: [0, 0, 0, 0, 0, 0],
+};
+const ones = () => LEVELS.map(() => 1);
+const clone = o => JSON.parse(JSON.stringify(o));
+
 export class Scales {
+  // Chaque valeur locale est mémorisée avec la valeur par défaut sur laquelle
+  // elle reposait (« base »). Au chargement, toute valeur jamais retouchée
+  // (égale à sa base) suit la nouvelle valeur par défaut du dépôt ; seules
+  // les valeurs modifiées par l'utilisateur sont conservées.
   constructor(defaults) {
     this.defaults = defaults.values;
-    this.values = JSON.parse(JSON.stringify(defaults.values));
-    try { Object.assign(this.values, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
-    for (const [k] of PARAMS) this.values[k] ??= LEVELS.map(() => 1);
+    for (const [k] of PARAMS) this.defaults[k] ??= ones();
+    this.values = clone(this.defaults);
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch {}
+    if (saved) {
+      const legacy = !saved.values;
+      const vals = legacy ? saved : saved.values;
+      const base = legacy ? {} : saved.base || {};
+      for (const [k] of PARAMS) {
+        if (!vals[k]) continue;
+        const b = base[k] || LEGACY[k] || ones();
+        this.values[k] = vals[k].map((v, i) => Math.abs(v - b[i]) < 1e-9 ? this.defaults[k][i] : v);
+      }
+    }
+    this.save();
   }
 
   at(key, z) {
@@ -48,8 +74,8 @@ export class Scales {
 
   set(key, level, value) { this.values[key][level] = value; this.save(); }
   copyLevel(from) { for (const k in this.values) this.values[k] = this.values[k].map(() => this.values[k][from]); this.save(); }
-  resetLevel(level) { for (const k in this.values) this.values[k][level] = (this.defaults[k] ?? LEVELS.map(() => 1))[level]; this.save(); }
-  resetAll() { this.values = JSON.parse(JSON.stringify(this.defaults)); for (const [k] of PARAMS) this.values[k] ??= LEVELS.map(() => 1); this.save(); }
-  save() { try { localStorage.setItem(KEY, JSON.stringify(this.values)); } catch {} }
+  resetLevel(level) { for (const k in this.values) this.values[k][level] = this.defaults[k][level]; this.save(); }
+  resetAll() { this.values = clone(this.defaults); this.save(); }
+  save() { try { localStorage.setItem(KEY, JSON.stringify({ values: this.values, base: this.defaults })); } catch {} }
   exportJSON() { return JSON.stringify({ levels: LEVELS, values: this.values }, null, 1); }
 }
