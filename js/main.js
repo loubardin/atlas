@@ -5,7 +5,7 @@ import { Labels } from './labels.js';
 import { Themes } from './theme.js';
 import { UI } from './ui.js';
 
-const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }];
+const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
 const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
@@ -151,7 +151,7 @@ const ui = new UI({
   view, themes, THEMES, labels: lab.labels, geo, ann,
   get theme() { return T; },
   changed(full) {
-    if (full) { R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }
+    if (full) { loadFonts(); labels.widths.clear(); R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }
     request();
   },
   async switchTheme(id) { T = await themes.load(id); this.changed(true); },
@@ -164,5 +164,15 @@ window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() =
 size();
 readHash();
 renderOverview();
-document.fonts?.load(`16px ${T.fonts.sc}`).then(() => document.fonts.load(`italic 16px ${T.fonts.serif}`)).then(() => { labels.widths.clear(); request(); });
+// Polices propres à un thème (chargées à la demande)
+function loadFonts() {
+  if (T.fontsUrl && !document.querySelector(`link[href="${T.fontsUrl}"]`)) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = T.fontsUrl; document.head.append(l);
+    l.onload = loadFonts;
+  }
+  const w = T.labels.commune.weight ? T.labels.commune.weight + ' ' : '';
+  document.fonts?.load(`${w}16px ${T.fonts.sc}`).then(() => document.fonts.load(`italic ${w}16px ${T.fonts.serif}`))
+    .then(() => { labels.widths.clear(); request(); }).catch(() => {});
+}
+loadFonts();
 window.atlas = { view, R, labels, themes, get cost() { return cost; } }; // utile au débogage

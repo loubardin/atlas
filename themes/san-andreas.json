@@ -1,0 +1,235 @@
+{
+  "id": "san-andreas",
+  "name": "San Andreas",
+  "fonts": {
+    "serif": "'Oswald', 'Arial Narrow', sans-serif",
+    "sc": "'Oswald', 'Arial Narrow', sans-serif"
+  },
+  "paper": {
+    "color": "#97a077",
+    "table": "#0b0d10",
+    "frame": "#000000",
+    "mottle": 0.04,
+    "grain": 0.035
+  },
+  "layers": {
+    "fields": {
+      "visible": true,
+      "fill": "#a3aa7a",
+      "stroke": "#7f8660",
+      "width": 0,
+      "jitter": 0.11
+    },
+    "vines": {
+      "visible": true,
+      "fill": "#b3a86c",
+      "stroke": "#857c4c",
+      "width": 0,
+      "rows": "#6f6838",
+      "spacing": 2.4
+    },
+    "forest": {
+      "visible": true,
+      "fill": "#56713f",
+      "stroke": "#2c3d22",
+      "width": 0.6,
+      "edge": 0.35,
+      "canopy": "#66844b",
+      "canopyLight": "#8fac66",
+      "shadow": "#243320",
+      "crown": 5.5
+    },
+    "water": {
+      "visible": true,
+      "fill": "#2d4e78",
+      "stroke": "#16263d",
+      "width": 1,
+      "lines": "#4b76a6"
+    },
+    "waterlines": {
+      "visible": true,
+      "fill": "#386293",
+      "stroke": "#16263d",
+      "width": 6,
+      "minPx": 1.3
+    },
+    "paths": {
+      "visible": true,
+      "stroke": "#5e5a45",
+      "width": 1.6,
+      "minPx": 0.6,
+      "dash": [
+        3,
+        2.4
+      ]
+    },
+    "rail": {
+      "visible": true,
+      "stroke": "#1e1e1c",
+      "fill": "#b9b9b0",
+      "width": 3.2,
+      "minPx": 1.2
+    },
+    "roads": {
+      "visible": true,
+      "fill": "#d6d5cb",
+      "stroke": "#2b2b28",
+      "width": 7,
+      "minPx": 0.9,
+      "casingPx": 0.8
+    },
+    "major": {
+      "visible": true,
+      "fill": "#f4f2e8",
+      "stroke": "#141413",
+      "width": 12,
+      "minPx": 1.9,
+      "casingPx": 1.1
+    },
+    "buildings": {
+      "visible": true,
+      "fill": "#7b8087",
+      "stroke": "#25282c",
+      "width": 0.6,
+      "jitter": 0.12,
+      "shadow": "rgba(0,0,0,0.45)",
+      "shadowOffset": [
+        1.6,
+        2.2
+      ],
+      "roofLight": "#ffffff",
+      "roofDark": "#000000",
+      "roofContrast": 0.3
+    }
+  },
+  "historic": {
+    "visible": true,
+    "roof": "#a8704b",
+    "ink": "#24180f",
+    "wash": "#e3bb5e",
+    "washAlpha": 0.16,
+    "paving": "#e7e0cc"
+  },
+  "labels": {
+    "visible": true,
+    "ink": "#ffffff",
+    "halo": "#000000",
+    "haloPx": 3.5,
+    "chiefScale": 1.35,
+    "commune": {
+      "size": [
+        12.5,
+        17
+      ],
+      "tracking": 0.05,
+      "in": null,
+      "out": [
+        3,
+        4.6
+      ],
+      "grow": [
+        1,
+        3.5
+      ],
+      "weight": 600
+    },
+    "place": {
+      "size": [
+        11.5,
+        14
+      ],
+      "tracking": 0.02,
+      "color": "#efe4c2",
+      "in": [
+        1.6,
+        2.5
+      ],
+      "out": [
+        10,
+        16
+      ],
+      "grow": [
+        2,
+        8
+      ],
+      "weight": 600
+    },
+    "annotation": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.08,
+      "color": "#ffcf5c",
+      "in": [
+        4.5,
+        6.5
+      ],
+      "out": [
+        13,
+        19
+      ],
+      "grow": [
+        5,
+        12
+      ],
+      "weight": 600
+    },
+    "water": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.12,
+      "color": "#bfd8f4",
+      "in": [
+        1.15,
+        1.8
+      ],
+      "out": [
+        7,
+        11
+      ],
+      "grow": [
+        1,
+        6
+      ],
+      "weight": 600
+    }
+  },
+  "lod": {
+    "paths": [
+      1,
+      2.5
+    ],
+    "buildings": [
+      0.8,
+      2
+    ],
+    "buildingShadow": [
+      2.5,
+      5
+    ],
+    "buildingOutline": [
+      2.5,
+      5
+    ],
+    "roofs": [
+      8,
+      12
+    ],
+    "trees": [
+      2.5,
+      5
+    ],
+    "vineRows": [
+      4,
+      7
+    ],
+    "waterLining": [
+      2,
+      4
+    ]
+  },
+  "fontsUrl": "https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&display=swap"
+}

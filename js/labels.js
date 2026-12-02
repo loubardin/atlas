@@ -50,7 +50,7 @@ export class Labels {
     }[kind === 'chief' ? 'chief' : kind];
   }
 
-  font(st, size) { return `${st.italic ? 'italic ' : ''}${size.toFixed(1)}px ${st.family}`; }
+  font(st, size) { return `${st.italic ? 'italic ' : ''}${st.weight ? st.weight + ' ' : ''}${size.toFixed(1)}px ${st.family}`; }
 
   measure(ctx, text, font) {
     const key = font + '|' + text;
