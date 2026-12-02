@@ -1,0 +1,230 @@
+{
+  "id": "pierres-dorees",
+  "name": "Pierres dorées",
+  "fonts": {
+    "serif": "'IM Fell English', Georgia, serif",
+    "sc": "'IM Fell English SC', Georgia, serif"
+  },
+  "paper": {
+    "color": "#efe3c6",
+    "table": "#2f261e",
+    "frame": "#4a3826",
+    "mottle": 0.055,
+    "grain": 0.07
+  },
+  "layers": {
+    "fields": {
+      "visible": true,
+      "fill": "#e7d8b2",
+      "stroke": "#cbb68b",
+      "width": 0.5,
+      "jitter": 0.075
+    },
+    "vines": {
+      "visible": true,
+      "fill": "#dad09b",
+      "stroke": "#ad9d68",
+      "width": 0.6,
+      "rows": "#857c4a",
+      "spacing": 2.4
+    },
+    "forest": {
+      "visible": true,
+      "fill": "#a5ab81",
+      "stroke": "#6b7150",
+      "width": 0.6,
+      "edge": 0.28,
+      "canopy": "#99a074",
+      "canopyLight": "#c6c79c",
+      "shadow": "#555c3f",
+      "crown": 5.5
+    },
+    "water": {
+      "visible": true,
+      "fill": "#a8c0b7",
+      "stroke": "#5a7c76",
+      "width": 0.8,
+      "lines": "#6f928b"
+    },
+    "waterlines": {
+      "visible": true,
+      "fill": "#a8c0b7",
+      "stroke": "#5f837d",
+      "width": 5,
+      "minPx": 1.1
+    },
+    "paths": {
+      "visible": true,
+      "stroke": "#8a6f4d",
+      "width": 1.4,
+      "minPx": 0.6,
+      "dash": [
+        3,
+        2.4
+      ]
+    },
+    "rail": {
+      "visible": true,
+      "stroke": "#45392f",
+      "fill": "#efe3c6",
+      "width": 3.2,
+      "minPx": 1.2
+    },
+    "roads": {
+      "visible": true,
+      "fill": "#f8efd8",
+      "stroke": "#8c7052",
+      "width": 6.5,
+      "minPx": 0.9,
+      "casingPx": 0.7
+    },
+    "major": {
+      "visible": true,
+      "fill": "#f2dca6",
+      "stroke": "#674b32",
+      "width": 10,
+      "minPx": 1.6,
+      "casingPx": 0.9
+    },
+    "buildings": {
+      "visible": true,
+      "fill": "#b4765a",
+      "stroke": "#3d2a1e",
+      "width": 0.55,
+      "jitter": 0.08,
+      "shadow": "rgba(58,38,24,0.36)",
+      "shadowOffset": [
+        1.6,
+        2.2
+      ],
+      "roofLight": "#fff4dc",
+      "roofDark": "#2a1a10",
+      "roofContrast": 0.38
+    }
+  },
+  "historic": {
+    "visible": true,
+    "roof": "#bb8452",
+    "ink": "#2a1b11",
+    "wash": "#d8a656",
+    "washAlpha": 0.24,
+    "paving": "#fbf2da"
+  },
+  "labels": {
+    "visible": true,
+    "ink": "#2e2016",
+    "halo": "#f3e8cc",
+    "haloPx": 3,
+    "chiefScale": 1.3,
+    "commune": {
+      "size": [
+        12.5,
+        17
+      ],
+      "tracking": 0.14,
+      "in": null,
+      "out": [
+        3,
+        4.6
+      ],
+      "grow": [
+        1,
+        3.5
+      ]
+    },
+    "place": {
+      "size": [
+        11.5,
+        14
+      ],
+      "tracking": 0.03,
+      "color": "#4a3726",
+      "in": [
+        1.6,
+        2.5
+      ],
+      "out": [
+        10,
+        16
+      ],
+      "grow": [
+        2,
+        8
+      ]
+    },
+    "annotation": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.22,
+      "color": "#6e3f1d",
+      "in": [
+        4.5,
+        6.5
+      ],
+      "out": [
+        13,
+        19
+      ],
+      "grow": [
+        5,
+        12
+      ]
+    },
+    "water": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.3,
+      "color": "#3d625c",
+      "in": [
+        1.15,
+        1.8
+      ],
+      "out": [
+        7,
+        11
+      ],
+      "grow": [
+        1,
+        6
+      ]
+    }
+  },
+  "lod": {
+    "paths": [
+      1,
+      2.5
+    ],
+    "buildings": [
+      0.8,
+      2
+    ],
+    "buildingShadow": [
+      2.5,
+      5
+    ],
+    "buildingOutline": [
+      2.5,
+      5
+    ],
+    "roofs": [
+      8,
+      12
+    ],
+    "trees": [
+      2.5,
+      5
+    ],
+    "vineRows": [
+      4,
+      7
+    ],
+    "waterLining": [
+      2,
+      4
+    ]
+  }
+}

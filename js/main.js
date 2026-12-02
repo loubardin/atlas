@@ -1,0 +1,168 @@
+// Assemblage : données → thème → rendu → navigation → interface.
+import { View } from './view.js';
+import { Renderer, grainTile } from './render.js';
+import { Labels } from './labels.js';
+import { Themes } from './theme.js';
+import { UI } from './ui.js';
+
+const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }];
+
+const stage = document.getElementById('stage');
+const cv = document.getElementById('map');
+const ctx = cv.getContext('2d', { alpha: false });
+
+const [geo, lab, ann] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json']
+  .map(u => fetch(u).then(r => r.json())));
+
+const themes = new Themes(THEMES);
+let T = await themes.load(Themes.saved() || THEMES[0].id);
+const R = new Renderer(geo, ann);
+R.setTheme(T);
+const labels = new Labels(lab.labels, ann);
+const view = new View(stage, geo.meta.bounds, { minZ: 1, maxZ: 32 });
+
+// ---- Surfaces ----
+let dpr = 1, W = 0, H = 0;
+const base = document.createElement('canvas'), scratch = document.createElement('canvas');
+let baseView = null;          // vue avec laquelle `base` a été dessinée
+let overview = null, ovK = 0; // carte entière pré-rendue (fond pendant les gestes)
+let grain = null;
+
+function size() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  view.resize();
+  W = Math.round(view.W * dpr); H = Math.round(view.H * dpr);
+  for (const c of [cv, base, scratch]) { c.width = W; c.height = H; }
+  cv.style.width = view.W + 'px'; cv.style.height = view.H + 'px';
+  baseView = null; job = null;
+  request();
+}
+
+// ---- Rendu progressif (jamais plus de ~10 ms par image) ----
+let job = null, cost = 0;
+const kFit = () => view.fit * dpr;
+
+function startJob(target, v, done) {
+  const g = target.getContext('2d', { alpha: false });
+  const it = R.draw(g, v, kFit());
+  return { it, v, done, t0: performance.now(), work: 0 };
+}
+
+// Fait avancer un travail de rendu ; renvoie true quand il est terminé.
+function pump(j, budget) {
+  const end = performance.now() + budget;
+  while (performance.now() < end) {
+    const t = performance.now();
+    const r = j.it.next();
+    j.work += performance.now() - t;
+    if (r.done) { j.done(j); return true; }
+  }
+  return false;
+}
+let ovJob = null;
+
+function currentV() {
+  const s = view.state();
+  return { cx: s.cx, cy: s.cy, k: s.s * dpr, W, H, dpr, z: s.z };
+}
+
+function renderOverview() {
+  const [bx, by, bw, bh] = geo.meta.bounds;
+  const ow = Math.min(2400, Math.round(Math.max(view.W, view.H * bw / bh) * dpr * 1.25));
+  const c = document.createElement('canvas');
+  c.width = ow; c.height = Math.round(ow * bh / bw);
+  ovK = ow / bw;
+  const v = { cx: bx + bw / 2, cy: by + bh / 2, k: ovK, W: c.width, H: c.height, dpr, z: ovK / kFit() };
+  ovJob = startJob(c, v, () => { ovJob = null; overview = c; baseView = null; document.body.classList.add('ready'); request(); });
+}
+
+function same(a, b) { return a && b && Math.abs(a.cx - b.cx) < 1e-6 && Math.abs(a.cy - b.cy) < 1e-6 && Math.abs(a.k / b.k - 1) < 1e-6; }
+
+// Dessine une image source rendue avec la vue `sv` à la vue courante `v`.
+function blit(img, sv, v, sw, sh) {
+  const r = v.k / sv.k;
+  ctx.setTransform(r, 0, 0, r, (sv.cx - v.cx) * v.k + v.W / 2 - sw / 2 * r, (sv.cy - v.cy) * v.k + v.H / 2 - sh / 2 * r);
+  ctx.drawImage(img, 0, 0);
+}
+
+let raf = 0, labelsBusy = false;
+function request() { if (!raf) raf = requestAnimationFrame(frame); }
+
+function frame() {
+  raf = 0;
+  const v = currentV();
+  if (ovJob) { pump(ovJob, overview ? 8 : 16); if (!overview) { paintLoading(); request(); return; } request(); }
+
+  // Nouvelle image nette nécessaire ?
+  if (!same(baseView, v) && (!job || !view.busy && !same(job.v, v))) {
+    if (!view.busy || cost < 9) {
+      job = startJob(scratch, v, j => {
+        job = null;
+        cost = j.work;
+        const g = base.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(scratch, 0, 0);
+        baseView = j.v; request();
+      });
+    }
+  }
+  if (job && view.busy && cost >= 9) job = null; // le geste reprend : on abandonne
+  if (job && pump(job, view.busy ? 6 : 12)) job = null;
+
+  // Composition : vue d'ensemble en fond + dernière image nette transformée
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = T.paper.table; ctx.fillRect(0, 0, W, H);
+  const [bx, by, bw, bh] = geo.meta.bounds;
+  blit(overview, { cx: bx + bw / 2, cy: by + bh / 2, k: ovK }, v, overview.width, overview.height);
+  if (baseView) blit(base, baseView, v, W, H);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (T.paper.grain > 0) {
+    ctx.globalAlpha = T.paper.grain;
+    ctx.fillStyle = grain ??= ctx.createPattern(grainTile(), 'repeat');
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+  labelsBusy = labels.draw(ctx, view.state(), dpr, T);
+  ui.update(view.state());
+  if (job || labelsBusy) request();
+  if (!view.busy) saveHash();
+}
+
+function paintLoading() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = T.paper.color; ctx.fillRect(0, 0, W, H);
+}
+
+// Position mémorisée dans l'adresse (#zoom/x/y) sans recharger la page
+let hashT = 0;
+function saveHash() {
+  clearTimeout(hashT);
+  hashT = setTimeout(() => {
+    const s = view.state();
+    history.replaceState(null, '', `#${s.z.toFixed(2)}/${Math.round(s.cx)}/${Math.round(s.cy)}`);
+  }, 400);
+}
+function readHash() {
+  const m = location.hash.match(/^#([\d.]+)\/(-?\d+)\/(-?\d+)/);
+  if (!m) return;
+  view.s = Math.max(1, Math.min(32, +m[1])) * view.fit; view.cx = +m[2]; view.cy = +m[3];
+}
+
+// ---- Interface ----
+const ui = new UI({
+  view, themes, THEMES, labels: lab.labels, geo, ann,
+  get theme() { return T; },
+  changed(full) {
+    if (full) { R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }
+    request();
+  },
+  async switchTheme(id) { T = await themes.load(id); this.changed(true); },
+  resetTheme() { T = themes.reset(); this.changed(true); },
+});
+
+view.onChange = request;
+let rs = 0;
+window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); renderOverview(); }, 120); });
+size();
+readHash();
+renderOverview();
+document.fonts?.load(`16px ${T.fonts.sc}`).then(() => document.fonts.load(`italic 16px ${T.fonts.serif}`)).then(() => { labels.widths.clear(); request(); });
+window.atlas = { view, R, labels, themes, get cost() { return cost; } }; // utile au débogage

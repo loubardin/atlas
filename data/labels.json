@@ -1,0 +1,275 @@
+{
+ "source": "Atlas v1 (OpenStreetMap)",
+ "labels": [
+  {
+   "name": "Chazay-d’Azergues",
+   "x": 4045.1,
+   "y": 4578.2,
+   "kind": "commune"
+  },
+  {
+   "name": "Lissieu",
+   "x": 6453.4,
+   "y": 5768.2,
+   "kind": "commune"
+  },
+  {
+   "name": "Lozanne",
+   "x": 1892.1,
+   "y": 6760.8,
+   "kind": "commune"
+  },
+  {
+   "name": "Marcilly-d’Azergues",
+   "x": 5339.8,
+   "y": 4954.1,
+   "kind": "commune"
+  },
+  {
+   "name": "Civrieux-d’Azergues",
+   "x": 4010.2,
+   "y": 6476.6,
+   "kind": "commune"
+  },
+  {
+   "name": "Lucenay",
+   "x": 3303.9,
+   "y": 548.0,
+   "kind": "commune"
+  },
+  {
+   "name": "Morancé",
+   "x": 3167.7,
+   "y": 2120.8,
+   "kind": "commune"
+  },
+  {
+   "name": "Les Chères",
+   "x": 6536.6,
+   "y": 2989.8,
+   "kind": "commune"
+  },
+  {
+   "name": "Belmont-d’Azergues",
+   "x": 752.7,
+   "y": 5430.4,
+   "kind": "commune"
+  },
+  {
+   "name": "Charnay",
+   "x": 705.8,
+   "y": 2893.8,
+   "kind": "commune"
+  },
+  {
+   "name": "Marcy",
+   "x": 1529.6,
+   "y": 216.3,
+   "kind": "commune"
+  },
+  {
+   "name": "Saint-Jean-des-Vignes",
+   "x": 1954.5,
+   "y": 4644.8,
+   "kind": "commune"
+  },
+  {
+   "name": "Bayère",
+   "x": 205.6,
+   "y": 4556.2,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Bel Air",
+   "x": 406.3,
+   "y": 1487.8,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Chantemerle",
+   "x": 425.2,
+   "y": 2153.9,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Le Chevronnet",
+   "x": 1055.5,
+   "y": 1388.4,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Les Fonds",
+   "x": 429.9,
+   "y": 2736.0,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Pelozane",
+   "x": 176.4,
+   "y": 3611.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Combe",
+   "x": 1649.1,
+   "y": 4599.6,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Les Parentes",
+   "x": 2103.2,
+   "y": 5161.0,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Gage",
+   "x": 2708.9,
+   "y": 5923.8,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Varaine",
+   "x": 946.1,
+   "y": 728.8,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Le Château",
+   "x": 5486.9,
+   "y": 8620.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Bernardière",
+   "x": 5643.8,
+   "y": 5546.8,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Billy le Jeune",
+   "x": 6620.9,
+   "y": 1036.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Billy le Vieux",
+   "x": 7007.8,
+   "y": 309.3,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Bramefond",
+   "x": 4991.4,
+   "y": 6061.7,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Fontjards",
+   "x": 1483.7,
+   "y": 3475.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Chapelle",
+   "x": 1758.2,
+   "y": 2922.1,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Ferrandière",
+   "x": 5695.8,
+   "y": 5165.2,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Poyat",
+   "x": 4386.2,
+   "y": 1681.0,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "La Roue",
+   "x": 6178.3,
+   "y": 6250.9,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Le Besson",
+   "x": 4865.8,
+   "y": 8653.3,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Montluzin",
+   "x": 7344.6,
+   "y": 5297.3,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Radissonne",
+   "x": 2241.8,
+   "y": 2428.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Saint-Pierre",
+   "x": 2190.9,
+   "y": 2942.4,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Trédo",
+   "x": 2747.6,
+   "y": 3227.4,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Montesuis",
+   "x": 1719.2,
+   "y": 1161.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Dorieux",
+   "x": 806.8,
+   "y": 6705.3,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Les Gouttes",
+   "x": 1851.0,
+   "y": 7767.5,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "France",
+   "x": 873.4,
+   "y": 8078.8,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Casse Froide",
+   "x": 1495.3,
+   "y": 7287.2,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Le Butin",
+   "x": 2012.0,
+   "y": 8600.9,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Montessuy",
+   "x": 5347.2,
+   "y": 5801.7,
+   "kind": "lieu-dit"
+  },
+  {
+   "name": "Pont Dorieux",
+   "x": 915.8,
+   "y": 6476.4,
+   "kind": "lieu-dit"
+  }
+ ]
+}
