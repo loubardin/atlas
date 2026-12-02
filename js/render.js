@@ -1,6 +1,6 @@
 // Rendu Canvas de la géographie. Aucune donnée n'est modifiée : le thème ne
 // fait que décider COMMENT dessiner chaque entité réelle.
-import { mix, alpha, shade, rgb } from './color.js?v=20261203004029';
+import { mix, alpha, shade, rgb } from './color.js?v=20261203004953';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const fade = (z, r) => r ? clamp((z - r[0]) / (r[1] - r[0]), 0, 1) : 1;

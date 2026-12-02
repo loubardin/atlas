@@ -87,15 +87,28 @@ export class View {
       this._baseline();
       this.samples = [];
       const now = performance.now();
-      if (this.pointers.size === 1) this.tap = { x: e.clientX, y: e.clientY, t: now, moved: false, n: 1 };
-      else if (this.tap && now - this.tap.t < 250) this.tap.n = this.pointers.size;
+      if (this.pointers.size === 1) {
+        this.tap = { x: e.clientX, y: e.clientY, t: now, moved: false, n: 1 };
+        // Appui long (0,5 s sans bouger) : ajout d'un lieu
+        const [lx, ly] = this._local(e);
+        this.press = { x: lx, y: ly, t: now, dur: 550 };
+        clearTimeout(this.lpTimer);
+        this.lpTimer = setTimeout(() => {
+          if (!this.press || this.pointers.size !== 1 || !this.tap || this.tap.moved) return;
+          this.press = null; this.longFired = true; clearTimeout(this.tapTimer);
+          this.onLongPress?.(lx, ly);
+        }, 550);
+      } else {
+        this.press = null; clearTimeout(this.lpTimer);
+        if (this.tap && now - this.tap.t < 250) this.tap.n = this.pointers.size;
+      }
       this.onChange();
     });
     el.addEventListener('pointermove', e => {
       if (!this.pointers.has(e.pointerId)) return;
       this.pointers.set(e.pointerId, this._local(e));
       const c = this._centroid();
-      if (this.tap && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 10) { this.tap.moved = true; clearTimeout(this.tapTimer); }
+      if (this.tap && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 10) { this.tap.moved = true; clearTimeout(this.tapTimer); this.press = null; clearTimeout(this.lpTimer); }
       let s = this.g.s;
       if (c.n >= 2 && this.g.d > 0) s = this._rubber(this.g.s * c.d / this.g.d);
       this.s = s;
@@ -110,6 +123,11 @@ export class View {
       if (!this.pointers.has(e.pointerId)) return;
       const wasMulti = this.pointers.size >= 2;
       this.pointers.delete(e.pointerId);
+      this.press = null; clearTimeout(this.lpTimer);
+      if (this.longFired) {
+        if (this.pointers.size === 0) { this.longFired = false; this.tap = null; this.samples = []; }
+        this.onChange(); return;
+      }
       const now = performance.now();
       if (this.pointers.size > 0) { this._baseline(); this.samples = []; this.onChange(); return; }
       const tap = this.tap; this.tap = null;

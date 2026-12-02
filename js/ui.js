@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203004029';
+import { LEVELS, PARAMS } from './scales.js?v=20261203004953';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],

@@ -1,11 +1,12 @@
-// Sélection d'un bâtiment + fiche d'informations saisies par l'utilisateur.
-// Les fiches sont rattachées au bâtiment par son centre (stable tant que la
-// géométrie ne change pas) ; mémorisées sur l'appareil, exportables, et
-// complétées par data/fiches.json (fiches publiées dans le dépôt).
-import { alpha } from './color.js?v=20261203004029';
+// Fiches d'informations saisies par l'utilisateur, de deux sortes :
+//  - bâtiment (tap) : clé = centre du bâtiment « x,y » (stable tant que la
+//    géométrie ne change pas) ;
+//  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
+// Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
+import { alpha } from './color.js?v=20261203004953';
 
 const KEY = 'atlas.fiches';
-const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Autre'];
+const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];
 const fmt = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -17,21 +18,31 @@ export class Selection {
     this.fiches = { ...published };
     try { Object.assign(this.fiches, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
     for (const k in this.fiches) if (this.fiches[k] === null) delete this.fiches[k];
-    this.sel = -1; this.a = 0; this.last = performance.now();
+    this.sel = -1; this.cur = null; this.a = 0; this.last = performance.now();
     this.hitCtx = document.createElement('canvas').getContext('2d');
     this.buildSheet();
   }
 
   key(f) { return f[5].toFixed(1) + ',' + f[6].toFixed(1); }
   path(i) { return this.app.R.feature('buildings', i); }
+  // Position monde et bâtiment éventuel d'une clé de fiche
+  locate(key, d) {
+    if (key.startsWith('p:')) {
+      const [x, y] = d && d.x != null ? [d.x, d.y] : key.slice(2).split(',').map(Number);
+      return { key, i: -1, x, y };
+    }
+    const i = this.byKey.get(key);
+    if (i == null) return null;
+    return { key, i, x: this.B[i][5], y: this.B[i][6] };
+  }
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.fiches)); } catch {} }
 
   // ---------- Toucher ----------
   tap(x, y) {
     const v = this.app.view;
     const m = this.markerAt(x, y);
-    if (m) { this.open(m.i); return; }
-    if (v.z < 2) { if (this.sel >= 0) this.close(); return; }
+    if (m) { this.openKey(m.key); return; }
+    if (v.z < 2) { if (this.cur) this.close(); return; }
     const [wx, wy] = v.toWorld(x, y);
     const tol = 14 / v.s; // tolérance de 14 px autour du doigt
     let best = -1, bd = Infinity;
@@ -46,7 +57,7 @@ export class Selection {
       }
       if (bd === 0) break;
     }
-    if (best < 0 || bd > tol) { if (this.sel >= 0) this.close(); return; }
+    if (best < 0 || bd > tol) { if (this.cur) this.close(); return; }
     this.open(best);
   }
 
@@ -54,6 +65,7 @@ export class Selection {
   // placé dans le tiers haut de l'écran, au-dessus de la fiche.
   open(i, fly = true) {
     this.sel = i;
+    this.cur = this.locate(this.key(this.B[i]));
     const f = this.B[i], v = this.app.view;
     if (fly) {
       const size = Math.max(f[3] - f[1], f[4] - f[2], 8);
@@ -67,9 +79,28 @@ export class Selection {
     this.app.request();
   }
 
-  close() {
-    if (this.sel < 0) return;
+  openKey(key) {
+    const c = this.locate(key, this.fiches[key]);
+    if (!c) return;
+    if (c.i >= 0) return this.open(c.i);
+    this.openPlace(c.x, c.y, key);
+  }
+
+  // Lieu libre : appui long n'importe où (ou réouverture d'un lieu existant)
+  openPlace(x, y, key) {
     this.sel = -1;
+    this.cur = { key: key || 'p:' + x.toFixed(1) + ',' + y.toFixed(1), i: -1, x, y };
+    const v = this.app.view, z = Math.max(v.z, 4), s = z * v.fit;
+    v.flyTo(x, y + (v.H * 0.5 - v.H * 0.3) / s, z, 500);
+    this.fill();
+    this.app.ui.openSheet('fiche');
+    if (!this.fiches[this.cur.key]) setTimeout(() => this.el.name.focus(), 350);
+    this.app.request();
+  }
+
+  close() {
+    if (!this.cur) return;
+    this.sel = -1; this.cur = null;
     this.app.ui.closeSheet();
     this.app.request();
   }
@@ -81,33 +112,40 @@ export class Selection {
     this.el.cat.innerHTML = '<option value="">—</option>' + CATS.map(c => `<option>${c}</option>`).join('');
     $('#fSave').onclick = () => this.commit(true);
     $('#fDel').onclick = () => {
-      const k = this.key(this.B[this.sel]);
+      if (!this.cur) return;
+      const k = this.cur.key, place = this.cur.i < 0;
       if (!this.fiches[k] || !confirm('Supprimer cette fiche ?')) return;
       this.fiches[k] = null; this.save(); delete this.fiches[k];
-      this.fill(); this.app.request();
+      if (place) this.close(); else this.fill();
+      this.app.request();
     };
     $('#fExport').onclick = () => this.app.ui.download(new Blob([JSON.stringify(this.fiches, null, 1)], { type: 'application/json' }), 'fiches.json');
     // Fermer la fiche désélectionne le bâtiment
-    document.querySelector('#fiche .x').addEventListener('click', () => { this.sel = -1; this.app.request(); });
+    document.querySelector('#fiche .x').addEventListener('click', () => { this.sel = -1; this.cur = null; this.app.request(); });
   }
 
   fill() {
-    if (this.sel < 0) return;
-    const f = this.B[this.sel], d = this.fiches[this.key(f)] || {};
-    const area = this.area(f[0]);
-    this.el.title.textContent = d.name || 'Bâtiment';
-    this.el.facts.textContent = `≈ ${fmt(area)} m² au sol · ${fmt(f[8])} × ${fmt(f[9])} m`;
+    if (!this.cur) return;
+    const d = this.fiches[this.cur.key] || {};
+    if (this.cur.i >= 0) {
+      const f = this.B[this.cur.i];
+      this.el.title.textContent = d.name || 'Bâtiment';
+      this.el.facts.textContent = `≈ ${fmt(this.area(f[0]))} m² au sol · ${fmt(f[8])} × ${fmt(f[9])} m`;
+    } else {
+      this.el.title.textContent = d.name || 'Nouveau lieu';
+      this.el.facts.textContent = 'Lieu libre, posé sur la carte';
+    }
     this.el.name.value = d.name || ''; this.el.cat.value = d.cat || '';
     this.el.addr.value = d.addr || ''; this.el.notes.value = d.notes || '';
-    document.querySelector('#fDel').hidden = !this.fiches[this.key(f)];
+    document.querySelector('#fDel').hidden = !this.fiches[this.cur.key];
   }
 
   commit(closeAfter) {
-    if (this.sel < 0) return;
-    const k = this.key(this.B[this.sel]);
+    if (!this.cur) return;
+    const k = this.cur.key;
     const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim() };
     if (!d.name && !d.cat && !d.addr && !d.notes) { delete this.fiches[k]; this.fiches[k] = null; }
-    else this.fiches[k] = { ...d, t: new Date().toISOString().slice(0, 10) };
+    else this.fiches[k] = { ...d, ...(this.cur.i < 0 ? { x: +this.cur.x.toFixed(1), y: +this.cur.y.toFixed(1) } : {}), t: new Date().toISOString().slice(0, 10) };
     this.save();
     if (this.fiches[k] === null) delete this.fiches[k];
     this.app.request();
@@ -131,10 +169,9 @@ export class Selection {
   places() {
     const out = [];
     for (const [k, d] of Object.entries(this.fiches)) {
-      const i = this.byKey.get(k);
-      if (i == null || !d || !d.name) continue;
-      const f = this.B[i];
-      out.push({ name: d.name, kind: d.cat ? d.cat.toLowerCase() : 'fiche', x: f[5], y: f[6], open: () => this.open(i) });
+      const c = d && d.name ? this.locate(k, d) : null;
+      if (!c) continue;
+      out.push({ name: d.name, kind: d.cat ? d.cat.toLowerCase() : (c.i < 0 ? 'lieu' : 'fiche'), x: c.x, y: c.y, open: () => this.openKey(k) });
     }
     return out;
   }
@@ -143,6 +180,7 @@ export class Selection {
   draw(ctx, v, dpr, T, S = () => 1) {
     const now = performance.now(), dt = Math.min(100, now - this.last); this.last = now;
     const target = this.sel >= 0 ? 1 : 0;
+    const press = this.drawPress(ctx, v, dpr, now);
     this.a += (target - this.a) * Math.min(1, dt / 160);
     if (Math.abs(target - this.a) < 0.01) this.a = target;
     if (this.sel >= 0) this.shown = this.sel;
@@ -165,7 +203,7 @@ export class Selection {
     }
     const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return this.a !== target || pulsing;
+    return this.a !== target || pulsing || press;
   }
 
   // Relance l'animation des ondes (appelé à chaque mouvement de la carte) ;
@@ -178,9 +216,11 @@ export class Selection {
   drawMarkers(ctx, v, dpr, T, now, qs = 1) {
     const list = [];
     for (const [key, d] of Object.entries(this.fiches)) {
-      const i = this.byKey.get(key);
-      if (i != null && d) list.push([i, d]);
+      const c = d ? this.locate(key, d) : null;
+      if (c) list.push([c, d]);
     }
+    // lieu en cours de création (pas encore enregistré)
+    if (this.cur && this.cur.i < 0 && !this.fiches[this.cur.key]) list.push([this.cur, { name: '', cat: '' }]);
     this.hits = [];
     if (!list.length) return false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -188,28 +228,29 @@ export class Selection {
     const pulse = now < (this.pulseUntil || 0);
     const ph = (now % 1700) / 1700;
     // les plus au sud dessinés en dernier (recouvrent ceux du nord)
-    list.sort((a, b) => this.B[a[0]][6] - this.B[b[0]][6]);
-    for (const [i, d] of list) {
-      const f = this.B[i];
-      const x = (f[5] - v.cx) * v.s + v.W / 2, y = (f[6] - v.cy) * v.s + v.H / 2;
+    list.sort((a, b) => a[0].y - b[0].y);
+    const curKey = this.cur && this.cur.key;
+    for (const [c, d] of list) {
+      const isSel = c.key === curKey;
+      const x = (c.x - v.cx) * v.s + v.W / 2, y = (c.y - v.cy) * v.s + v.H / 2;
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
       if (qs < 0.05) continue;
       if (on) {
-        const r = (i === this.sel ? 14 : 12) * qs;
-        if (pulse || i === this.sel) {
-          const t = i === this.sel ? (now % 1300) / 1300 : ph;
+        const r = (isSel ? 14 : 12) * qs;
+        if (pulse || isSel) {
+          const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(x, y - r - 6, r + t * 16, 0, 7); ctx.stroke();
         }
         this.pin(ctx, x, y, r, color, d, T);
-        if (d.name && (v.z >= 4 || i === this.sel)) {
+        if (d.name && (v.z >= 4 || isSel)) {
           ctx.font = `600 13px ${T.fonts.sc}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
           ctx.strokeStyle = alpha(T.labels.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
           ctx.fillStyle = T.labels.ink; ctx.fillText(d.name, x, y + 5);
         }
-        this.hits.push({ x, y: y - r - 6, i });
+        this.hits.push({ x, y: y - r - 6, key: c.key });
       } else {
         // Flèche de bord : intersection du rayon centre→maison avec le cadre utile
         const cx = (inset.l + inset.r) / 2, cy = (inset.t + inset.b) / 2, dx = x - cx, dy = y - cy;
@@ -220,10 +261,25 @@ export class Selection {
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
         this.disc(ctx, ex, ey, 9, color, d, T, 11);
-        this.hits.push({ x: ex, y: ey, i, edge: true });
+        this.hits.push({ x: ex, y: ey, key: c.key, edge: true });
       }
     }
-    return pulse || this.sel >= 0;
+    return pulse || !!this.cur;
+  }
+
+  // Anneau qui se remplit sous le doigt pendant l'appui long
+  drawPress(ctx, v, dpr, now) {
+    const p = this.app.view.press;
+    if (!p) return false;
+    const t = Math.min(1, (now - p.t - 150) / (p.dur - 150));
+    if (t < 0) return true; // pas d'anneau pour un simple tap
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(25,15,6,0.25)'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.arc(p.x, p.y - 46, 20, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#f2b632'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(p.x, p.y - 46, 20, -Math.PI / 2, -Math.PI / 2 + t * 2 * Math.PI); ctx.stroke();
+    return true;
   }
 
   // Épingle : médaillon posé au-dessus de la maison, pointe sur le bâtiment
@@ -259,6 +315,6 @@ export class Selection {
 
 // Couleurs des quêtes par catégorie (surchargées par `quest` dans un thème)
 const QUEST = {
-  default: '#f2b632', Habitation: '#f2b632', Commerce: '#7fc25a', Ferme: '#d9894a',
-  Monument: '#f4f1e6', 'Équipement': '#5fa8e0', Autre: '#c98be0',
+  default: '#f2b632', Quête: '#f2b632', Habitation: '#e3c189', Commerce: '#7fc25a', Ferme: '#d9894a',
+  Monument: '#f4f1e6', 'Équipement': '#5fa8e0', Souvenir: '#e58a9c', 'Point de vue': '#67c6c9', Autre: '#c98be0',
 };
