@@ -114,6 +114,20 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
   <div id="styleBody" class="scroll"></div>
 </section>
 
-<script type="module" src="js/main.js"></script>
+<script>
+// Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
+// qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
+const VERSION = '20261202235128';
+function checkUpdate() {
+  fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
+    if (!j.v || j.v === VERSION) return;
+    let tried = null; try { tried = sessionStorage.getItem('atlas.tried'); sessionStorage.setItem('atlas.tried', j.v); } catch {}
+    if (tried !== j.v) location.replace(location.pathname + '?v=' + j.v + location.hash);
+  }).catch(() => {});
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+</script>
+<script type="module" src="js/main.js?v=20261202235128"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js';
-import { Renderer, grainTile } from './render.js';
-import { Labels } from './labels.js';
-import { Themes } from './theme.js';
-import { UI } from './ui.js';
-import { Scales } from './scales.js';
+import { View } from './view.js?v=20261202235128';
+import { Renderer, grainTile } from './render.js?v=20261202235128';
+import { Labels } from './labels.js?v=20261202235128';
+import { Themes } from './theme.js?v=20261202235128';
+import { UI } from './ui.js?v=20261202235128';
+import { Scales } from './scales.js?v=20261202235128';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -12,8 +12,9 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
+const V = '20261202235128'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json']
-  .map(u => fetch(u).then(r => r.json())));
+  .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
 const themes = new Themes(THEMES);
 let T = await themes.load(Themes.saved() || THEMES[0].id);

@@ -1,8 +1,8 @@
 // Étiquettes : placées en coordonnées écran (taille constante, toujours
 // lisibles), apparition/disparition progressive selon le zoom, collisions
 // résolues par priorité avec fondu.
-import { fade } from './render.js';
-import { alpha } from './color.js';
+import { fade } from './render.js?v=20261202235128';
+import { alpha } from './color.js?v=20261202235128';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 

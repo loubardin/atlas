@@ -1,5 +1,6 @@
 // Thèmes : fichiers JSON indépendants (themes/*.json) + retouches de
 // l'utilisateur, mémorisées par thème dans le navigateur.
+const V = '20261202235128'; // estampillé par tools/bump.py
 const KEY = id => 'atlas.theme.' + id;
 
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -16,7 +17,7 @@ export class Themes {
 
   async load(id) {
     if (!this.list.some(t => t.id === id)) id = this.list[0].id;
-    const base = await (await fetch(`themes/${id}.json`)).json();
+    const base = await (await fetch(`themes/${id}.json?v=${V}`)).json();
     this.id = id;
     this.base = base;
     this.overrides = {};
