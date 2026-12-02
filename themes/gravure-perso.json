@@ -1,0 +1,230 @@
+{
+  "id": "gravure-perso",
+  "name": "Gravure (perso)",
+  "fonts": {
+    "serif": "'IM Fell English', Georgia, serif",
+    "sc": "'IM Fell English SC', Georgia, serif"
+  },
+  "paper": {
+    "color": "#f2ead8",
+    "table": "#1f1b17",
+    "frame": "#2b231c",
+    "mottle": 0.055,
+    "grain": 0.06
+  },
+  "layers": {
+    "fields": {
+      "visible": true,
+      "fill": "#efe6d2",
+      "stroke": "#bfae92",
+      "width": 0,
+      "jitter": 0.04
+    },
+    "vines": {
+      "visible": true,
+      "fill": "#ebe2cb",
+      "stroke": "#9b8c70",
+      "width": 0,
+      "rows": "#6f6350",
+      "spacing": 2.4
+    },
+    "forest": {
+      "visible": true,
+      "fill": "#d9cfb8",
+      "stroke": "#5d5142",
+      "width": 0,
+      "edge": 0.28,
+      "canopy": "#cfc3a8",
+      "canopyLight": "#f2ead8",
+      "shadow": "#4a3f33",
+      "crown": 5.5
+    },
+    "water": {
+      "visible": true,
+      "fill": "#dfe0d5",
+      "stroke": "#4b4a44",
+      "width": 0.8,
+      "lines": "#5e5d55"
+    },
+    "waterlines": {
+      "visible": true,
+      "fill": "#dfe0d5",
+      "stroke": "#4b4a44",
+      "width": 5,
+      "minPx": 1.1
+    },
+    "paths": {
+      "visible": true,
+      "stroke": "#474747",
+      "width": 3.7,
+      "minPx": 0.6,
+      "dash": [
+        3,
+        2.4
+      ]
+    },
+    "rail": {
+      "visible": true,
+      "stroke": "#2b231c",
+      "fill": "#f2ead8",
+      "width": 3.2,
+      "minPx": 1.2
+    },
+    "roads": {
+      "visible": true,
+      "fill": "#fbf7ec",
+      "stroke": "#4d4033",
+      "width": 11,
+      "minPx": 0.9,
+      "casingPx": 0.7
+    },
+    "major": {
+      "visible": true,
+      "fill": "#f4ecd9",
+      "stroke": "#2b231c",
+      "width": 12,
+      "minPx": 1.6,
+      "casingPx": 0.9
+    },
+    "buildings": {
+      "visible": true,
+      "fill": "#8b7a66",
+      "stroke": "#231c16",
+      "width": 0,
+      "jitter": 0.05,
+      "shadow": "rgba(30,24,18,0.33)",
+      "shadowOffset": [
+        1.6,
+        2.2
+      ],
+      "roofLight": "#fff4dc",
+      "roofDark": "#2a1a10",
+      "roofContrast": 0.38
+    }
+  },
+  "historic": {
+    "visible": true,
+    "roof": "#6f5a45",
+    "ink": "#18120d",
+    "wash": "#b9a27a",
+    "washAlpha": 0.18,
+    "paving": "#fbf7ec"
+  },
+  "labels": {
+    "visible": true,
+    "ink": "#201912",
+    "halo": "#f2ead8",
+    "haloPx": 3,
+    "chiefScale": 1.3,
+    "commune": {
+      "size": [
+        12.5,
+        17
+      ],
+      "tracking": 0.14,
+      "in": null,
+      "out": [
+        3,
+        4.6
+      ],
+      "grow": [
+        1,
+        3.5
+      ]
+    },
+    "place": {
+      "size": [
+        11.5,
+        14
+      ],
+      "tracking": 0.03,
+      "color": "#3a3027",
+      "in": [
+        1.6,
+        2.5
+      ],
+      "out": [
+        10,
+        16
+      ],
+      "grow": [
+        2,
+        8
+      ]
+    },
+    "annotation": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.22,
+      "color": "#3a3027",
+      "in": [
+        4.5,
+        6.5
+      ],
+      "out": [
+        13,
+        19
+      ],
+      "grow": [
+        5,
+        12
+      ]
+    },
+    "water": {
+      "size": [
+        12,
+        15
+      ],
+      "tracking": 0.3,
+      "color": "#3a3027",
+      "in": [
+        1.15,
+        1.8
+      ],
+      "out": [
+        7,
+        11
+      ],
+      "grow": [
+        1,
+        6
+      ]
+    }
+  },
+  "lod": {
+    "paths": [
+      1,
+      2.5
+    ],
+    "buildings": [
+      0.8,
+      2
+    ],
+    "buildingShadow": [
+      2.5,
+      5
+    ],
+    "buildingOutline": [
+      2.5,
+      5
+    ],
+    "roofs": [
+      8,
+      12
+    ],
+    "trees": [
+      2.5,
+      5
+    ],
+    "vineRows": [
+      4,
+      7
+    ],
+    "waterLining": [
+      2,
+      4
+    ]
+  }
+}

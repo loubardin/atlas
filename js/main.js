@@ -5,7 +5,7 @@ import { Labels } from './labels.js';
 import { Themes } from './theme.js';
 import { UI } from './ui.js';
 
-const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }];
+const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }];
 
 const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
