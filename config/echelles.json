@@ -1,0 +1,24 @@
+{
+ "note": "Valeurs par défaut de l'éditeur d'échelles, une par niveau : ×1, ×2, ×4, ×8, ×16, ×32",
+ "levels": [1, 2, 4, 8, 16, 32],
+ "values": {
+  "bOpacity":    [0.2, 1, 1, 1, 1, 1],
+  "bMerge":      [0, 0, 0, 0, 0, 0],
+  "bRound":      [0, 0, 0, 0, 0, 0],
+  "bShadow":     [0, 0, 0, 0, 0, 0],
+  "bRoofs":      [0, 0, 0, 0, 0, 0],
+  "bOutline":    [0, 0, 0, 0, 0, 0],
+  "major":       [1, 1, 1, 1, 1, 1],
+  "roads":       [1, 1, 1, 1, 1, 1],
+  "paths":       [1, 1, 1, 1, 1, 1],
+  "rail":        [1, 1, 1, 1, 1, 1],
+  "waterlines":  [1, 1, 1, 1, 1, 1],
+  "outlines":    [1, 1, 1, 1, 1, 1],
+  "trees":       [0, 0, 0.6, 1, 1, 1],
+  "vineRows":    [0, 0, 0, 1, 1, 1],
+  "lCommune":    [1, 1, 1, 1, 1, 1],
+  "lPlace":      [1, 1, 1, 1, 1, 1],
+  "lWater":      [1, 1, 1, 1, 1, 1],
+  "lAnnotation": [1, 1, 1, 1, 1, 1]
+ }
+}

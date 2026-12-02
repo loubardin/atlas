@@ -4,6 +4,7 @@ import { Renderer, grainTile } from './render.js';
 import { Labels } from './labels.js';
 import { Themes } from './theme.js';
 import { UI } from './ui.js';
+import { Scales } from './scales.js';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -11,12 +12,14 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const [geo, lab, ann] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json']
+const [geo, lab, ann, scalesDefaults] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json']
   .map(u => fetch(u).then(r => r.json())));
 
 const themes = new Themes(THEMES);
 let T = await themes.load(Themes.saved() || THEMES[0].id);
 const R = new Renderer(geo, ann);
+const scales = new Scales(scalesDefaults);
+R.scales = scales;
 R.setTheme(T);
 const labels = new Labels(lab.labels, ann);
 const view = new View(stage, geo.meta.bounds, { minZ: 1, maxZ: 32 });
@@ -120,7 +123,7 @@ function frame() {
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
   }
-  labelsBusy = labels.draw(ctx, view.state(), dpr, T);
+  labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
   ui.update(view.state());
   if (job || labelsBusy) request();
   if (!view.busy) saveHash();
@@ -132,7 +135,7 @@ function paintLoading() {
 }
 
 // Position mémorisée dans l'adresse (#zoom/x/y) sans recharger la page
-let hashT = 0;
+let hashT = 0, ovT = 0;
 function saveHash() {
   clearTimeout(hashT);
   hashT = setTimeout(() => {
@@ -148,8 +151,9 @@ function readHash() {
 
 // ---- Interface ----
 const ui = new UI({
-  view, themes, THEMES, labels: lab.labels, geo, ann,
+  view, themes, scales, THEMES, labels: lab.labels, geo, ann,
   get theme() { return T; },
+  rerender() { baseView = null; job = null; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); request(); },
   changed(full) {
     if (full) { loadFonts(); labels.widths.clear(); R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }
     request();

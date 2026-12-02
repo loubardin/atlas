@@ -60,7 +60,8 @@ export class Labels {
   }
 
   // Dessine toutes les étiquettes ; renvoie true si un fondu est en cours.
-  draw(ctx, v, dpr, T) {
+  draw(ctx, v, dpr, T, S = () => 1) {
+    const SK = { chief: 'lCommune', commune: 'lCommune', place: 'lPlace', annotation: 'lAnnotation', water: 'lWater' };
     if (!T.labels.visible) return false;
     const now = performance.now(), dt = Math.min(100, now - this.last); this.last = now;
     const k = Math.min(1, dt / 160), z = v.z, placed = [];
@@ -75,10 +76,12 @@ export class Labels {
       const R = rule(l.kind), st = this.style(l.kind, T);
       let za = fade(z, R.in) * (R.out ? 1 - fade(z, R.out) : 1);
       if (l.kind === 'chief' && R.chiefOut) za = 1 - fade(z, R.chiefOut);
+      const m = S(SK[l.kind]);
+      if (m < 0.05) za = 0;
       let target = 0, box = null, size = 0;
       const x = (l.x - v.cx) * v.s + v.W / 2, y = (l.y - v.cy) * v.s + v.H / 2;
       if (za > 0.01) {
-        size = lerp(st.size[0], st.size[1], fade(z, R.grow)) * st.scale;
+        size = lerp(st.size[0], st.size[1], fade(z, R.grow)) * st.scale * m;
         const ws = this.measure(ctx, l.name, this.font(st, size));
         const w = ws.reduce((a, b) => a + b, 0) + st.tracking * size * (ws.length - 1);
         box = [x - w / 2 - 4, y - size * 0.6, x + w / 2 + 4, y + size * 0.6];
@@ -94,8 +97,8 @@ export class Labels {
     const rjobs = [];
     if (this.river && T.labels.water) {
       const R = T.labels.water, st = this.style('water', T);
-      const za = fade(z, R.in) * (1 - fade(z, R.out));
-      const size = lerp(st.size[0], st.size[1], fade(z, R.grow));
+      const mw = S('lWater'), za = mw < 0.05 ? 0 : fade(z, R.in) * (1 - fade(z, R.out));
+      const size = lerp(st.size[0], st.size[1], fade(z, R.grow)) * mw;
       const ws = za > 0.01 ? this.measure(ctx, this.river.name, this.font(st, size)) : null;
       for (const an of this.river.anchors) {
         let target = 0;

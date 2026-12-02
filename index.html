@@ -75,6 +75,16 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .row input[type=checkbox]{width:18px;height:18px;accent-color:#6e4b2c}
 .row select{font:15px var(--serif);padding:6px 8px;border-radius:6px;border:1px solid var(--edge);background:#fffaf0;color:var(--ink)}
 .hint{margin:10px 0 2px;font-style:italic;font-size:13px;opacity:.65}
+.sheet.compact{max-height:46vh;padding-top:10px}
+.sheet header small{font-style:italic;font-size:13px;opacity:.65}
+#lvls{display:flex;gap:4px;margin:0 0 6px}
+#lvls button{flex:1;font:15px var(--serif);padding:7px 0;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+#lvls button.on{background:var(--ink);color:#f8f0dc;border-color:var(--ink)}
+#scalesBody h3{margin:12px 0 2px;font:400 13px var(--sc);letter-spacing:.1em;opacity:.7}
+.srow{display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;column-gap:10px;padding:4px 0 6px;border-bottom:1px solid rgba(74,56,38,.1)}
+.srow label{font-size:15px}
+.srow output{font-size:14px;opacity:.75;font-variant-numeric:tabular-nums}
+.srow input{grid-column:1 / span 2;width:100%;accent-color:#6e4b2c}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
 </style>
@@ -93,6 +103,11 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
   <header><h2>Rechercher</h2><button class="x" aria-label="Fermer"></button></header>
   <input id="q" type="search" placeholder="Commune, lieu-dit…" autocomplete="off" enterkeyhint="go">
   <ul id="results" class="scroll"></ul>
+</section>
+<section class="sheet compact" id="scales" hidden>
+  <header><h2>Réglages par zoom</h2><small id="lvlnow"></small><button class="x" aria-label="Fermer"></button></header>
+  <div id="lvls" role="tablist"></div>
+  <div id="scalesBody" class="scroll"></div>
 </section>
 <section class="sheet" id="style" hidden>
   <header><h2>Personnaliser</h2><button class="x" aria-label="Fermer"></button></header>

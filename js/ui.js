@@ -1,4 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
+import { LEVELS, PARAMS } from './scales.js';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -18,6 +19,7 @@ const ICON = {
   home: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   brush: '<path d="M4 20c3 0 4-1.5 4-3.5S9.5 13 11 13s2.5 1.5 2.5 3S12 20 4 20z"/><path d="M12.5 13.5L20 4"/>',
+  levels: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   hide: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
@@ -41,11 +43,13 @@ export class UI {
     btn('home', 'Recentrer', () => app.view.reset());
     btn('search', 'Rechercher un lieu', () => this.openSheet('search'));
     btn('brush', 'Personnaliser la carte', () => this.openSheet('style'));
+    btn('levels', 'Réglages par niveau de zoom', () => this.openSheet('scales'));
     btn('hide', 'Masquer les commandes', () => document.body.classList.add('bare'));
     $('#show').addEventListener('click', () => document.body.classList.remove('bare'));
     document.querySelectorAll('.sheet .x').forEach(b => { b.innerHTML = icon('close'); b.onclick = () => this.closeSheet(); });
     this.buildSearch();
     this.buildStyle();
+    this.buildScales();
   }
 
   openSheet(id) {
@@ -54,6 +58,7 @@ export class UI {
     el.hidden = false;
     requestAnimationFrame(() => el.classList.add('open'));
     if (id === 'search') setTimeout(() => el.querySelector('input').focus(), 60);
+    if (id === 'scales') this.pickLevel(this.nearestLevel(), false);
   }
   closeSheet() {
     document.querySelectorAll('.sheet.open').forEach(el => { el.classList.remove('open'); setTimeout(() => el.hidden = true, 220); });
@@ -164,6 +169,54 @@ export class UI {
     this.download(new Blob([out.join('\n')], { type: 'image/svg+xml' }), 'Chazay-personnalise.svg');
   }
 
+  // ---------- Éditeur par niveau de zoom ----------
+  nearestLevel() {
+    const t = Math.log2(this.app.view.z);
+    return Math.max(0, Math.min(LEVELS.length - 1, Math.round(t)));
+  }
+
+  pickLevel(li, fly = true) {
+    this.level = li;
+    this.$$('#lvls button').forEach((b, i) => b.classList.toggle('on', i === li));
+    for (const [key] of PARAMS) this.setRow(key);
+    if (fly) this.app.view.flyTo(this.app.view.cx, this.app.view.cy, LEVELS[li], 450);
+  }
+
+  setRow(key) {
+    const r = this.rows[key], v = this.app.scales.values[key][this.level];
+    r.range.value = v;
+    r.out.textContent = (r.unit === '×' ? '×' : '') + fmt(v, r.step < 0.1 ? 2 : 1) + (r.unit === '×' ? '' : r.unit);
+  }
+
+  buildScales() {
+    const { app } = this, box = this.$('#scalesBody'), lv = this.$('#lvls');
+    this.$$ = s => document.querySelectorAll(s);
+    lv.innerHTML = '';
+    LEVELS.forEach((L, i) => {
+      const b = document.createElement('button'); b.textContent = '×' + L;
+      b.onclick = () => this.pickLevel(i); lv.append(b);
+    });
+    box.innerHTML = ''; this.rows = {};
+    let group = null, raf = 0;
+    const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; app.rerender(); }); };
+    for (const [key, label, g, min, max, step, unit] of PARAMS) {
+      if (g !== group) { group = g; const h = document.createElement('h3'); h.textContent = g; box.append(h); }
+      const d = document.createElement('div'); d.className = 'srow';
+      d.innerHTML = `<label>${label}</label><output></output><input type="range" min="${min}" max="${max}" step="${step}" aria-label="${label}">`;
+      box.append(d);
+      const range = d.querySelector('input'), out = d.querySelector('output');
+      this.rows[key] = { range, out, unit, step };
+      range.oninput = () => { app.scales.set(key, this.level, +range.value); this.setRow(key); redraw(); };
+    }
+    const act = document.createElement('div'); act.className = 'actions'; box.append(act);
+    const a = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; act.append(b); };
+    a('Copier ce niveau partout', () => { if (confirm('Appliquer les réglages de ×' + LEVELS[this.level] + ' à tous les niveaux ?')) { app.scales.copyLevel(this.level); this.pickLevel(this.level, false); redraw(); } });
+    a('Réinitialiser ce niveau', () => { app.scales.resetLevel(this.level); this.pickLevel(this.level, false); redraw(); });
+    a('Tout réinitialiser', () => { if (confirm('Revenir aux réglages par défaut pour tous les niveaux ?')) { app.scales.resetAll(); this.pickLevel(this.level, false); redraw(); } });
+    a('Exporter les réglages', () => this.download(new Blob([app.scales.exportJSON()], { type: 'application/json' }), 'echelles.json'));
+    this.level = 0;
+  }
+
   // ---------- Échelle et indicateur de zoom ----------
   update(s) {
     if (this._z === s.z) return;
@@ -174,5 +227,6 @@ export class UI {
     this.$('#scalebar').style.width = (m * s.s).toFixed(1) + 'px';
     this.$('#scaletext').textContent = '≈ ' + (m >= 1000 ? fmt(m / 1000, m % 1000 ? 1 : 0) + ' km' : m + ' m');
     this.$('#zoomtext').textContent = '×' + fmt(s.z, s.z < 10 ? 1 : 0);
+    const lz = this.$('#lvlnow'); if (lz) lz.textContent = 'zoom actuel ×' + fmt(s.z, s.z < 10 ? 1 : 0);
   }
 }

@@ -92,6 +92,7 @@ export class Renderer {
     const r = [v.cx - v.W / 2 / k, v.cy - v.H / 2 / k, v.cx + v.W / 2 / k, v.cy + v.H / 2 / k];
     const [bx, by, bw, bh] = this.b;
     this.ctx = ctx; this.z = z; this.k = k; this.r = r; this.dpr = v.dpr;
+    const S = this.S = this.scales.reader(z); // réglages par niveau de zoom
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = T.paper.table;
@@ -122,7 +123,7 @@ export class Renderer {
           ctx.fillStyle = shade(F.fill, (t - 2) / 2 * F.jitter);
           ctx.fill(p, 'evenodd');
         }
-        if (F.width > 0) { ctx.strokeStyle = F.stroke; ctx.lineWidth = F.width * this.dpr * px; ctx.stroke(this.grid.fields.path(c)); }
+        if (F.width > 0) { ctx.strokeStyle = F.stroke; ctx.lineWidth = F.width * S('outlines') * this.dpr * px; ctx.stroke(this.grid.fields.path(c)); }
         yield;
       }
     }
@@ -130,12 +131,12 @@ export class Renderer {
     // --- Vignes : aplat puis rangs orientés selon la parcelle réelle ---
     const V = Ly.vines;
     if (V.visible) {
-      const rows = fade(z, T.lod.vineRows);
+      const rows = S('vineRows');
       for (const c of this.grid.vines.visible(r)) {
         const p = this.grid.vines.path(c);
         ctx.fillStyle = V.fill; ctx.fill(p, 'evenodd');
         if (rows > 0) for (const i of c.idx) if (inRect(this.L.vines[i], r)) this.vineRows(i, rows);
-        if (V.width > 0) { ctx.strokeStyle = V.stroke; ctx.lineWidth = V.width * this.dpr * px; ctx.stroke(p); }
+        if (V.width > 0) { ctx.strokeStyle = V.stroke; ctx.lineWidth = V.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
         yield;
       }
     }
@@ -143,7 +144,7 @@ export class Renderer {
     // --- Forêts : aplat, frondaisons illustrées, ombre de lisière ---
     const Fo = Ly.forest;
     if (Fo.visible) {
-      const trees = fade(z, T.lod.trees);
+      const trees = S('trees');
       for (const c of this.grid.forest.visible(r)) {
         const p = this.grid.forest.path(c);
         ctx.fillStyle = Fo.fill; ctx.fill(p, 'evenodd');
@@ -159,7 +160,7 @@ export class Renderer {
           ctx.lineWidth = Math.max(9, 5 * this.dpr * px); ctx.stroke(p);
           ctx.restore();
         }
-        if (Fo.width > 0) { ctx.strokeStyle = Fo.stroke; ctx.lineWidth = Fo.width * this.dpr * px; ctx.stroke(p); }
+        if (Fo.width > 0) { ctx.strokeStyle = Fo.stroke; ctx.lineWidth = Fo.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
         yield;
       }
     }
@@ -194,16 +195,17 @@ export class Renderer {
           }
           ctx.restore();
         }
-        if (W.width > 0) { ctx.strokeStyle = W.stroke; ctx.lineWidth = W.width * this.dpr * px; ctx.stroke(p); }
+        if (W.width > 0) { ctx.strokeStyle = W.stroke; ctx.lineWidth = W.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
         yield;
       }
     }
 
     // --- Lignes : cours d'eau, chemins, rail, routes ---
-    const lw = (L) => Math.max(L.width, L.minPx * this.dpr * px);
+    // Épaisseur : valeur du thème × réglage du niveau de zoom (0 = masqué)
+    const lw = (L, key) => { const m = S(key); return m <= 0.001 ? 0 : Math.max(L.width * m, L.minPx * Math.min(1, m) * this.dpr * px); };
     const WL = Ly.waterlines;
-    if (WL.visible) {
-      const w = lw(WL);
+    if (WL.visible && lw(WL, 'waterlines') > 0) {
+      const w = lw(WL, 'waterlines');
       const cells = this.grid.waterlines.visible(r, w);
       ctx.strokeStyle = WL.stroke; ctx.lineWidth = w + 1.6 * this.dpr * px;
       for (const c of cells) ctx.stroke(this.grid.waterlines.path(c));
@@ -215,11 +217,11 @@ export class Renderer {
     }
 
     const P = Ly.paths;
-    if (P.visible) {
+    if (P.visible && lw(P, 'paths') > 0) {
       const a = fade(z, T.lod.paths);
       if (a > 0) {
         ctx.globalAlpha = a;
-        ctx.strokeStyle = P.stroke; ctx.lineWidth = lw(P);
+        ctx.strokeStyle = P.stroke; ctx.lineWidth = lw(P, 'paths');
         ctx.setLineDash(P.dash.map(d => d * this.dpr * px * Math.min(2.2, Math.max(1, z / 6))));
         for (const c of this.grid.paths.visible(r)) ctx.stroke(this.grid.paths.path(c));
         ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -228,8 +230,8 @@ export class Renderer {
     }
 
     const R = Ly.rail;
-    if (R.visible) {
-      const w = lw(R), cells = this.grid.rail.visible(r, w);
+    if (R.visible && lw(R, 'rail') > 0) {
+      const w = lw(R, 'rail'), cells = this.grid.rail.visible(r, w);
       ctx.strokeStyle = R.stroke; ctx.lineWidth = w;
       for (const c of cells) ctx.stroke(this.grid.rail.path(c));
       if (w * k > 3) {
@@ -243,17 +245,17 @@ export class Renderer {
     }
 
     // Routes : tous les liserés d'abord, puis les chaussées (carrefours propres)
-    const roads = ['roads', 'major'].filter(n => Ly[n].visible);
+    const roads = ['roads', 'major'].filter(n => Ly[n].visible && lw(Ly[n], n) > 0);
     const cellsOf = {};
-    for (const n of roads) cellsOf[n] = this.grid[n].visible(r, lw(Ly[n]));
+    for (const n of roads) cellsOf[n] = this.grid[n].visible(r, lw(Ly[n], n));
     for (const n of roads) {
-      const L = Ly[n], w = lw(L);
+      const L = Ly[n], w = lw(L, n);
       ctx.strokeStyle = L.stroke; ctx.lineWidth = w + 2 * L.casingPx * this.dpr * px;
       for (const c of cellsOf[n]) ctx.stroke(this.grid[n].path(c));
       yield;
     }
     for (const n of roads) {
-      const L = Ly[n], w = lw(L);
+      const L = Ly[n], w = lw(L, n);
       if (w * k < 1.2) continue;
       const hist = H && Hs.visible ? Hs.paving : null;
       ctx.strokeStyle = L.fill; ctx.lineWidth = w;
@@ -270,8 +272,8 @@ export class Renderer {
     // --- Bâtiments ---
     const B = Ly.buildings;
     if (B.visible) {
-      const a = fade(z, T.lod.buildings);
-      if (a > 0) yield* this.buildings(a);
+      const a = S('bOpacity');
+      if (a > 0.001) yield* this.buildings(a);
     }
 
     // Cadre de la feuille (double filet)
@@ -294,7 +296,7 @@ export class Renderer {
     ctx.globalAlpha = a;
 
     // Ombre portée (lumière nord-ouest, convention des cartes anciennes)
-    const sh = fade(z, T.lod.buildingShadow);
+    const S = this.S, sh = S('bShadow');
     if (sh > 0) {
       const [ox, oy] = B.shadowOffset;
       const m = Math.max(1, 1.2 * this.dpr * px / Math.hypot(ox, oy));
@@ -303,6 +305,14 @@ export class Renderer {
       for (const c of cells) ctx.fill(G.path(c), 'evenodd');
       ctx.restore();
       yield;
+    }
+
+    // Fusion / arrondi : morphologie sur image, géométrie source intacte
+    const dm = S('bMerge') * k, dr = S('bRound') * k;
+    if (dm >= 0.75 || dr >= 0.75) {
+      ctx.globalAlpha = 1;
+      this.morph(cells, a, S('bMerge'), dm, dr, tone, n);
+      return;
     }
 
     for (const c of cells) {
@@ -319,7 +329,7 @@ export class Renderer {
 
     // Toitures : pans dessinés dans le rectangle orienté de chaque emprise
     // réelle, puis découpés par l'emprise elle-même (géométrie intacte).
-    const roofs = fade(z, T.lod.roofs);
+    const roofs = S('bRoofs');
     if (roofs > 0) {
       const L = this.L.buildings;
       let budget = 0;
@@ -333,7 +343,7 @@ export class Renderer {
       }
     }
 
-    const ol = fade(z, T.lod.buildingOutline);
+    const ol = S('bOutline');
     if (ol > 0 && B.width > 0) {
       ctx.lineWidth = B.width * this.dpr * px * clamp(z / 8, 0.6, 1.4);
       for (const c of cells) {
@@ -348,6 +358,72 @@ export class Renderer {
       }
     }
     ctx.globalAlpha = 1;
+  }
+
+  // Fermeture (fusion à distance d) puis ouverture (arrondi r), en pixels :
+  //  - dilatation exacte par le tracé vectoriel (trait rond de largeur 2d) ;
+  //  - érosion = intersection de copies décalées sur un cercle (destination-in) ;
+  //  - dilatation de l'ouverture = union de copies décalées (source-over).
+  morph(cells, a, mergeW, dm, dr, tone, n) {
+    const ctx = this.ctx, T = this.T, B = T.layers.buildings, Hs = T.historic, G = this.grid.buildings;
+    const hist = this.bHist, histOn = Hs.visible && this.ann.historic;
+    // Demi-résolution dès que les rayons dépassent quelques pixels :
+    // 4× moins de pixels, contours lissés au ré-agrandissement.
+    const q = Math.max(dm, dr) > 5 ? 0.5 : 1;
+    dm *= q; dr *= q;
+    const W = Math.ceil(ctx.canvas.width * q), H = Math.ceil(ctx.canvas.height * q);
+    const A = this.surface('mA', W, H), Bc = this.surface('mB', W, H);
+    const gA = A.getContext('2d'), gB = Bc.getContext('2d');
+    for (const g of [gA, gB]) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); }
+    const m = ctx.getTransform(); gA.setTransform(m.a * q, 0, 0, m.d * q, m.e * q, m.f * q);
+    gA.lineJoin = 'round'; gA.lineCap = 'round';
+    const paint = (p, color) => {
+      gA.fillStyle = color; gA.fill(p, 'evenodd');
+      if (dm >= 0.75) { gA.strokeStyle = color; gA.lineWidth = mergeW * 2; gA.stroke(p); }
+    };
+    for (const c of cells) {
+      const p = histOn ? G.path(c, 'nh', i => !hist[i]) : G.path(c);
+      if (p) paint(p, B.fill);
+      if (histOn) { const h = G.path(c, 'h', i => hist[i]); if (h) paint(h, Hs.roof); }
+    }
+    gA.setTransform(1, 0, 0, 1, 0, 0);
+    const ring = (rad, steps) => Array.from({ length: steps }, (_, i) => [Math.cos(i / steps * 2 * Math.PI) * rad, Math.sin(i / steps * 2 * Math.PI) * rad]);
+    const steps = rad => Math.max(8, Math.min(48, Math.round(rad * 2 * Math.PI / 1.5)));
+    // src -> dst : érosion (intersection) de rayon rad
+    const erode = (src, dst, rad) => {
+      const g = dst.getContext('2d');
+      g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'destination-in';
+      for (const [dx, dy] of ring(rad, steps(rad))) g.drawImage(src, dx, dy);
+      g.globalCompositeOperation = 'source-over';
+    };
+    // src -> dst : dilatation (union) de rayon rad
+    const dilate = (src, dst, rad) => {
+      const g = dst.getContext('2d');
+      g.globalCompositeOperation = 'copy'; g.drawImage(src, 0, 0);
+      g.globalCompositeOperation = 'source-over';
+      for (const [dx, dy] of [...ring(rad, steps(rad)), ...ring(rad / 2, 8)]) g.drawImage(src, dx, dy);
+    };
+    let cur = A, other = Bc;
+    if (dm >= 0.75) { erode(cur, other, dm); [cur, other] = [other, cur]; }
+    if (dr >= 0.75) {
+      erode(cur, other, dr); [cur, other] = [other, cur];
+      dilate(cur, other, dr); [cur, other] = [other, cur];
+    }
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = a;
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cur, 0, 0, W / q, H / q);
+    ctx.restore();
+  }
+
+  surface(name, w, h) {
+    const root = Object.getPrototypeOf(this), key = name + w + 'x' + h;
+    root.surfaces ??= new Map();
+    let c = root.surfaces.get(key);
+    if (!c) { c = canvas(w, h); root.surfaces.set(key, c); }
+    return c;
   }
 
   roof(f, i, a, isHist) {
