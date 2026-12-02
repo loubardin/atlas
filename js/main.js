@@ -1,11 +1,11 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203001205';
-import { Renderer, grainTile } from './render.js?v=20261203001205';
-import { Labels } from './labels.js?v=20261203001205';
-import { Themes } from './theme.js?v=20261203001205';
-import { UI } from './ui.js?v=20261203001205';
-import { Selection } from './select.js?v=20261203001205';
-import { Scales } from './scales.js?v=20261203001205';
+import { View } from './view.js?v=20261203002748';
+import { Renderer, grainTile } from './render.js?v=20261203002748';
+import { Labels } from './labels.js?v=20261203002748';
+import { Themes } from './theme.js?v=20261203002748';
+import { UI } from './ui.js?v=20261203002748';
+import { Selection } from './select.js?v=20261203002748';
+import { Scales } from './scales.js?v=20261203002748';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -13,7 +13,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203001205'; // estampillé par tools/bump.py
+const V = '20261203002748'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -167,7 +167,7 @@ const ui = new UI({
   resetTheme() { T = themes.reset(); this.changed(true); },
 });
 
-view.onChange = request;
+view.onChange = () => { sel?.poke(); request(); };
 sel = new Selection({ geo, R, view, get ui() { return ui; }, request }, fichesPub);
 view.onTap = (x, y) => sel.tap(x, y);
 let rs = 0;

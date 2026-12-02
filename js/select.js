@@ -2,7 +2,7 @@
 // Les fiches sont rattachées au bâtiment par son centre (stable tant que la
 // géométrie ne change pas) ; mémorisées sur l'appareil, exportables, et
 // complétées par data/fiches.json (fiches publiées dans le dépôt).
-import { alpha } from './color.js?v=20261203001205';
+import { alpha } from './color.js?v=20261203002748';
 
 const KEY = 'atlas.fiches';
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Autre'];
@@ -29,6 +29,8 @@ export class Selection {
   // ---------- Toucher ----------
   tap(x, y) {
     const v = this.app.view;
+    const m = this.markerAt(x, y);
+    if (m) { this.open(m.i); return; }
     if (v.z < 2) { if (this.sel >= 0) this.close(); return; }
     const [wx, wy] = v.toWorld(x, y);
     const tol = 14 / v.s; // tolérance de 14 px autour du doigt
@@ -148,24 +150,6 @@ export class Selection {
     const world = () => ctx.setTransform(k, 0, 0, k, W / 2 - v.cx * k, H / 2 - v.cy * k);
     const accent = T.select?.accent || '#e0a21b', ink = T.labels.ink;
 
-    // Repères des bâtiments qui ont une fiche
-    if (v.z >= 3) {
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.font = `italic 12.5px ${T.fonts.serif}`; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-      for (const [key, d] of Object.entries(this.fiches)) {
-        const i = this.byKey.get(key);
-        if (i == null || !d || i === this.sel) continue;
-        const f = this.B[i], x = (f[5] - v.cx) * v.s + v.W / 2, y = (f[6] - v.cy) * v.s + v.H / 2;
-        if (x < -40 || y < -20 || x > v.W + 40 || y > v.H + 20) continue;
-        ctx.fillStyle = accent; ctx.strokeStyle = ink; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(x, y, 4, 0, 7); ctx.fill(); ctx.stroke();
-        if (v.z >= 6 && d.name) {
-          ctx.lineWidth = T.labels.haloPx; ctx.strokeStyle = alpha(T.labels.halo, 0.9); ctx.strokeText(d.name, x + 8, y);
-          ctx.fillStyle = ink; ctx.fillText(d.name, x + 8, y);
-        }
-      }
-    }
-
     // Mise en valeur : voile sur le reste de la carte, liseré doré
     if (this.a > 0 && this.shown >= 0) {
       const f = this.B[this.shown];
@@ -179,7 +163,101 @@ export class Selection {
       ctx.strokeStyle = alpha(accent, 0.35 * this.a); ctx.lineWidth = 7 * dpr / k; ctx.stroke(p);
       ctx.strokeStyle = alpha(accent, this.a); ctx.lineWidth = 2.2 * dpr / k; ctx.stroke(p);
     }
+    const pulsing = this.drawMarkers(ctx, v, dpr, T, now);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    return this.a !== target;
+    return this.a !== target || pulsing;
+  }
+
+  // Relance l'animation des ondes (appelé à chaque mouvement de la carte) ;
+  // elle s'arrête ensuite pour ne pas user la batterie carte immobile.
+  poke() { this.pulseUntil = performance.now() + 5000; }
+
+  // ---------- Marqueurs de « quête » ----------
+  // Taille constante à l'écran, visibles à tous les zooms, au-dessus de tout.
+  // Hors champ : flèche au bord de l'écran dans la direction de la maison.
+  drawMarkers(ctx, v, dpr, T, now) {
+    const list = [];
+    for (const [key, d] of Object.entries(this.fiches)) {
+      const i = this.byKey.get(key);
+      if (i != null && d) list.push([i, d]);
+    }
+    this.hits = [];
+    if (!list.length) return false;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const M = 22, inset = { l: M, t: M + 70, r: v.W - M - 56, b: v.H - M - 30 };
+    const pulse = now < (this.pulseUntil || 0);
+    const ph = (now % 1700) / 1700;
+    // les plus au sud dessinés en dernier (recouvrent ceux du nord)
+    list.sort((a, b) => this.B[a[0]][6] - this.B[b[0]][6]);
+    for (const [i, d] of list) {
+      const f = this.B[i];
+      const x = (f[5] - v.cx) * v.s + v.W / 2, y = (f[6] - v.cy) * v.s + v.H / 2;
+      const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
+      const on = x > 0 && x < v.W && y > 0 && y < v.H;
+      if (on) {
+        const r = i === this.sel ? 14 : 12;
+        if (pulse || i === this.sel) {
+          const t = i === this.sel ? (now % 1300) / 1300 : ph;
+          ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x, y - r - 6, r + t * 16, 0, 7); ctx.stroke();
+        }
+        this.pin(ctx, x, y, r, color, d, T);
+        if (d.name && (v.z >= 4 || i === this.sel)) {
+          ctx.font = `600 13px ${T.fonts.sc}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
+          ctx.strokeStyle = alpha(T.labels.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
+          ctx.fillStyle = T.labels.ink; ctx.fillText(d.name, x, y + 5);
+        }
+        this.hits.push({ x, y: y - r - 6, i });
+      } else {
+        // Flèche de bord : intersection du rayon centre→maison avec le cadre utile
+        const cx = (inset.l + inset.r) / 2, cy = (inset.t + inset.b) / 2, dx = x - cx, dy = y - cy;
+        const k = Math.min(dx ? ((dx > 0 ? inset.r : inset.l) - cx) / dx : Infinity, dy ? ((dy > 0 ? inset.b : inset.t) - cy) / dy : Infinity);
+        const ex = cx + dx * k, ey = cy + dy * k, ang = Math.atan2(dy, dx);
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang);
+        ctx.fillStyle = color; ctx.strokeStyle = T.labels.ink; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        this.disc(ctx, ex, ey, 9, color, d, T, 11);
+        this.hits.push({ x: ex, y: ey, i, edge: true });
+      }
+    }
+    return pulse || this.sel >= 0;
+  }
+
+  // Épingle : médaillon posé au-dessus de la maison, pointe sur le bâtiment
+  pin(ctx, x, y, r, color, d, T) {
+    const cy = y - r - 6;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.beginPath(); ctx.ellipse(x, y + 1, 5, 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = T.labels.ink;
+    ctx.beginPath(); ctx.moveTo(x - 5, cy + r - 2); ctx.lineTo(x, y); ctx.lineTo(x + 5, cy + r - 2); ctx.closePath(); ctx.fill();
+    this.disc(ctx, x, cy, r, color, d, T, 14);
+  }
+
+  disc(ctx, x, y, r, color, d, T, size) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = T.labels.ink; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,248,230,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r - 2.6, 0, 7); ctx.stroke();
+    const letter = (d.name || d.cat || '?').trim().charAt(0).toUpperCase() || '?';
+    ctx.fillStyle = '#20160e'; ctx.font = `700 ${size}px ${T.fonts.sc}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(letter, x, y + 1);
+  }
+
+  // Toucher un marqueur (ou une flèche de bord) ouvre sa fiche
+  markerAt(x, y) {
+    let best = null, bd = 26;
+    for (const h of this.hits || []) { const d = Math.hypot(h.x - x, h.y - y); if (d < bd) { bd = d; best = h; } }
+    return best;
   }
 }
+
+// Couleurs des quêtes par catégorie (surchargées par `quest` dans un thème)
+const QUEST = {
+  default: '#f2b632', Habitation: '#f2b632', Commerce: '#7fc25a', Ferme: '#d9894a',
+  Monument: '#f4f1e6', 'Équipement': '#5fa8e0', Autre: '#c98be0',
+};
