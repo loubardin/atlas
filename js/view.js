@@ -81,6 +81,7 @@ export class View {
     const el = this.el;
     el.addEventListener('pointerdown', e => {
       el.setPointerCapture?.(e.pointerId);
+      if (this.pointers.size) clearTimeout(this.tapTimer);
       this.stop();
       this.pointers.set(e.pointerId, this._local(e));
       this._baseline();
@@ -94,7 +95,7 @@ export class View {
       if (!this.pointers.has(e.pointerId)) return;
       this.pointers.set(e.pointerId, this._local(e));
       const c = this._centroid();
-      if (this.tap && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 10) this.tap.moved = true;
+      if (this.tap && Math.hypot(e.clientX - this.tap.x, e.clientY - this.tap.y) > 10) { this.tap.moved = true; clearTimeout(this.tapTimer); }
       let s = this.g.s;
       if (c.n >= 2 && this.g.d > 0) s = this._rubber(this.g.s * c.d / this.g.d);
       this.s = s;
@@ -115,9 +116,13 @@ export class View {
       if (tap && !tap.moved && now - tap.t < 300 && e.type === 'pointerup') {
         if (tap.n >= 2) { this.zoomAt(0.5, ...this._local(e), true); return; }
         if (this.lastTap && now - this.lastTap.t < 320 && Math.hypot(e.clientX - this.lastTap.x, e.clientY - this.lastTap.y) < 30) {
-          this.lastTap = null; this.zoomAt(2, ...this._local(e), true); return;
+          this.lastTap = null; clearTimeout(this.tapTimer); this.zoomAt(2, ...this._local(e), true); return;
         }
         this.lastTap = { x: e.clientX, y: e.clientY, t: now };
+        // Tap simple : confirmé seulement si aucun second tap ne suit (double-tap = zoom)
+        const [lx, ly] = this._local(e);
+        clearTimeout(this.tapTimer);
+        this.tapTimer = setTimeout(() => this.onTap?.(lx, ly), 330);
       }
       if (this._settleZoom()) return;
       if (!wasMulti) this._startInertia(now);

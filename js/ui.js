@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203000413';
+import { LEVELS, PARAMS } from './scales.js?v=20261203001205';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -57,7 +57,7 @@ export class UI {
     const el = document.getElementById(id);
     el.hidden = false;
     requestAnimationFrame(() => el.classList.add('open'));
-    if (id === 'search') setTimeout(() => el.querySelector('input').focus(), 60);
+    if (id === 'search') { this.refreshSearch?.(); setTimeout(() => el.querySelector('input').focus(), 60); }
     if (id === 'scales') this.pickLevel(this.nearestLevel(), false);
   }
   closeSheet() {
@@ -68,10 +68,11 @@ export class UI {
   // ---------- Recherche ----------
   buildSearch() {
     const { app } = this, input = this.$('#q'), list = this.$('#results');
-    const all = [...app.labels.map(l => ({ ...l, z: l.kind === 'commune' ? 3 : 6 })),
+    const base = [...app.labels.map(l => ({ ...l, z: l.kind === 'commune' ? 3 : 6 })),
       ...(app.ann.labels || []).map(l => ({ ...l, kind: 'repère', z: 9 }))];
     const show = () => {
       const q = norm(input.value.trim());
+      const all = [...base, ...(app.extraPlaces?.() || [])];
       const hits = all.filter(l => !q || norm(l.name).includes(q))
         .sort((a, b) => (norm(a.name).startsWith(q) ? 0 : 1) - (norm(b.name).startsWith(q) ? 0 : 1) || a.name.localeCompare(b.name, 'fr'));
       list.innerHTML = '';
@@ -79,12 +80,13 @@ export class UI {
         const li = document.createElement('li');
         li.innerHTML = `<button><b></b><small>${h.kind}</small></button>`;
         li.querySelector('b').textContent = h.name;
-        li.firstChild.onclick = () => { this.closeSheet(); app.view.flyTo(h.x, h.y, Math.max(h.z, Math.min(app.view.z, 12))); };
+        li.firstChild.onclick = () => { this.closeSheet(); if (h.open) setTimeout(h.open, 240); else app.view.flyTo(h.x, h.y, Math.max(h.z, Math.min(app.view.z, 12))); };
         list.append(li);
       }
       if (!hits.length) list.innerHTML = '<li class="none">Aucun lieu de ce nom dans les données.</li>';
     };
     input.addEventListener('input', show);
+    this.refreshSearch = show;
     input.addEventListener('keydown', e => { if (e.key === 'Enter') list.querySelector('button')?.click(); });
     show();
   }

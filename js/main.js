@@ -1,10 +1,11 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203000413';
-import { Renderer, grainTile } from './render.js?v=20261203000413';
-import { Labels } from './labels.js?v=20261203000413';
-import { Themes } from './theme.js?v=20261203000413';
-import { UI } from './ui.js?v=20261203000413';
-import { Scales } from './scales.js?v=20261203000413';
+import { View } from './view.js?v=20261203001205';
+import { Renderer, grainTile } from './render.js?v=20261203001205';
+import { Labels } from './labels.js?v=20261203001205';
+import { Themes } from './theme.js?v=20261203001205';
+import { UI } from './ui.js?v=20261203001205';
+import { Selection } from './select.js?v=20261203001205';
+import { Scales } from './scales.js?v=20261203001205';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -12,8 +13,8 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203000413'; // estampillé par tools/bump.py
-const [geo, lab, ann, scalesDefaults] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json']
+const V = '20261203001205'; // estampillé par tools/bump.py
+const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
 const themes = new Themes(THEMES);
@@ -125,6 +126,7 @@ function frame() {
     ctx.globalAlpha = 1;
   }
   labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
+  if (sel.draw(ctx, view.state(), dpr, T)) labelsBusy = true;
   ui.update(view.state());
   if (job || labelsBusy) request();
   if (!view.busy) saveHash();
@@ -151,8 +153,10 @@ function readHash() {
 }
 
 // ---- Interface ----
+let sel = null;
 const ui = new UI({
-  view, themes, scales, THEMES, labels: lab.labels, geo, ann,
+  view, themes, scales,
+  extraPlaces: () => sel ? sel.places() : [], THEMES, labels: lab.labels, geo, ann,
   get theme() { return T; },
   rerender() { baseView = null; job = null; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); request(); },
   changed(full) {
@@ -164,6 +168,8 @@ const ui = new UI({
 });
 
 view.onChange = request;
+sel = new Selection({ geo, R, view, get ui() { return ui; }, request }, fichesPub);
+view.onTap = (x, y) => sel.tap(x, y);
 let rs = 0;
 window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); renderOverview(); }, 120); });
 size();

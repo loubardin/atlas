@@ -85,6 +85,11 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .srow label{font-size:15px}
 .srow output{font-size:14px;opacity:.75;font-variant-numeric:tabular-nums}
 .srow input{grid-column:1 / span 2;width:100%;accent-color:#6e4b2c}
+.form label{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:14px;opacity:.95}
+.form input,.form select,.form textarea{font:16px var(--serif);padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);-webkit-user-select:text;user-select:text}
+.form textarea{resize:vertical}
+#fiche{max-height:56vh}
+.actions button.primary{background:var(--ink);color:#f8f0dc;border-color:var(--ink)}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -111,6 +116,17 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
   <div id="scalesBody" class="scroll"></div>
   <p class="ver" id="ver"></p>
 </section>
+<section class="sheet compact" id="fiche" hidden>
+  <header><h2 id="fTitle">Bâtiment</h2><button class="x" aria-label="Fermer"></button></header>
+  <p id="fFacts" class="hint"></p>
+  <div class="scroll form">
+    <label>Nom<input id="fName" type="text" placeholder="Maison Dupont, Boulangerie…" autocomplete="off"></label>
+    <label>Catégorie<select id="fCat"></select></label>
+    <label>Adresse<input id="fAddr" type="text" autocomplete="off"></label>
+    <label>Notes<textarea id="fNotes" rows="3"></textarea></label>
+    <div class="actions"><button id="fSave" class="primary">Enregistrer</button><button id="fDel">Supprimer la fiche</button><button id="fExport">Exporter les fiches</button></div>
+  </div>
+</section>
 <section class="sheet" id="style" hidden>
   <header><h2>Personnaliser</h2><button class="x" aria-label="Fermer"></button></header>
   <div id="styleBody" class="scroll"></div>
@@ -119,7 +135,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203000413';
+const VERSION = '20261203001205';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -131,6 +147,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203000413"></script>
+<script type="module" src="js/main.js?v=20261203001205"></script>
 </body>
 </html>
