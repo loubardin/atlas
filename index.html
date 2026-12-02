@@ -10,7 +10,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap">
-<link rel="preload" href="data/chazay.geo.json" as="fetch" crossorigin>
 <style>
 :root{--ink:#2e2016;--paper:#f6ecd4;--edge:rgba(74,56,38,.28);--glass:rgba(248,240,220,.86);
   --sa-t:env(safe-area-inset-top);--sa-r:env(safe-area-inset-right);--sa-b:env(safe-area-inset-bottom);--sa-l:env(safe-area-inset-left);
@@ -135,7 +134,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203002748';
+const VERSION = '20261203003006';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -147,6 +146,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203002748"></script>
+<script type="module" src="js/main.js?v=20261203003006"></script>
 </body>
 </html>

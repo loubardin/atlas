@@ -8,7 +8,7 @@ Carte interactive de Chazay-d’Azergues et de ses environs — https://loubardi
 |---|---|---|
 | Géographie réelle | `data/chazay.geo.json` | 10 couches OSM (≈ 1 unité = 1 m, nord en haut), coordonnées recopiées sans modification depuis la v1 (commit 446d755) |
 | Toponymes | `data/labels.json` | communes et lieux-dits de la v1 |
-| Interprétation | `data/annotations.json` | zone du bourg ancien (contour approximatif, usage graphique seulement), repère « Bourg médiéval », tracé du nom de l’Azergues (points recopiés de `waterlines[19]`) |
+| Interprétation | `data/annotations.json` | tracé du nom de l’Azergues (points recopiés de `waterlines[19]`) |
 | Réglages par zoom | `config/echelles.json` | valeurs par défaut de l’éditeur (une par niveau ×1 → ×32, interpolées) ; les réglages faits sur l’appareil sont mémorisés localement et exportables |
 | Thèmes | `themes/*.json` | couleurs, épaisseurs, textures, typographies, seuils de zoom sémantique (`lod`, `labels.*.in/out`) |
 | Navigation | `js/view.js` | gestes, inertie, animations — indépendant du rendu |
@@ -22,6 +22,6 @@ Le bouton « Exporter le thème » du panneau produit un fichier de thème compl
 
 ## Ce qui relève de l’interprétation
 
-Ne modifient aucune géométrie : variation de ton des parcelles, rangs de vigne orientés selon le plus long côté de la parcelle, frondaisons (motif), lignes de rivage, ombres portées, pans de toiture dessinés dans le rectangle orienté de chaque emprise puis découpés par l’emprise réelle (croupes si trapu, deux pans si allongé), lavis du bourg ancien. L’échelle affichée est approximative (unité estimée à 1 m par recoupement de distances).
+Ne modifient aucune géométrie : variation de ton des parcelles, rangs de vigne orientés selon le plus long côté de la parcelle, frondaisons (motif), lignes de rivage, ombres portées, pans de toiture dessinés dans le rectangle orienté de chaque emprise puis découpés par l’emprise réelle (croupes si trapu, deux pans si allongé). L’échelle affichée est approximative (unité estimée à 1 m par recoupement de distances).
 
 Données © contributeurs OpenStreetMap — ODbL.

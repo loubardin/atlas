@@ -1,6 +1,6 @@
 // Thèmes : fichiers JSON indépendants (themes/*.json) + retouches de
 // l'utilisateur, mémorisées par thème dans le navigateur.
-const V = '20261203002748'; // estampillé par tools/bump.py
+const V = '20261203003006'; // estampillé par tools/bump.py
 const KEY = id => 'atlas.theme.' + id;
 
 const clone = o => JSON.parse(JSON.stringify(o));

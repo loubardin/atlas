@@ -2,7 +2,7 @@
 // Les fiches sont rattachées au bâtiment par son centre (stable tant que la
 // géométrie ne change pas) ; mémorisées sur l'appareil, exportables, et
 // complétées par data/fiches.json (fiches publiées dans le dépôt).
-import { alpha } from './color.js?v=20261203002748';
+import { alpha } from './color.js?v=20261203003006';
 
 const KEY = 'atlas.fiches';
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Autre'];

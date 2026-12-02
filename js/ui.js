@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203002748';
+import { LEVELS, PARAMS } from './scales.js?v=20261203003006';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -114,13 +114,6 @@ export class UI {
       cb.onchange = () => { th.set(`layers.${id}.visible`, cb.checked); later(true); };
       col.oninput = () => { th.set(`layers.${id}.${key}`, col.value); later(true); };
       rg.oninput = () => { th.set(`layers.${id}.width`, +rg.value); later(true); };
-    }
-    {
-      const r = row(`<label class="grow"><input type="checkbox">Centre historique</label><input type="color" aria-label="Couleur des toits du centre historique">`);
-      const [cb, col] = r.querySelectorAll('input');
-      cb.checked = T.historic.visible; col.value = T.historic.roof;
-      cb.onchange = () => { th.set('historic.visible', cb.checked); later(true); };
-      col.oninput = () => { th.set('historic.roof', col.value); later(true); };
     }
     {
       const r = row(`<label class="grow"><input type="checkbox">Noms de lieux</label><input type="color" aria-label="Couleur des noms">`);
