@@ -3,7 +3,7 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { alpha } from './color.js?v=20261203005623';
+import { alpha } from './color.js?v=20261203005753';
 
 const KEY = 'atlas.fiches';
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];

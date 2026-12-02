@@ -1,5 +1,5 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203005623';
+import { LEVELS, PARAMS } from './scales.js?v=20261203005753';
 const LAYERS = [
   ['fields', 'Champs', 'fill', 4, 0.1],
   ['vines', 'Vignes', 'fill', 4, 0.1],
@@ -230,7 +230,7 @@ export class UI {
     const p = 10 ** Math.floor(Math.log10(target));
     const m = [1, 2, 5, 10].map(f => f * p).filter(v => v <= target).pop() || p;
     this.$('#scalebar').style.width = (m * s.s).toFixed(1) + 'px';
-    this.$('#scaletext').textContent = '≈ ' + (m >= 1000 ? fmt(m / 1000, m % 1000 ? 1 : 0) + ' km' : m + ' m');
+    this.$('#scaletext').textContent = '' + (m >= 1000 ? fmt(m / 1000, m % 1000 ? 1 : 0) + ' km' : m + ' m');
     this.$('#zoomtext').textContent = '×' + fmt(s.z, s.z < 10 ? 1 : 0);
     const lz = this.$('#lvlnow'); if (lz) lz.textContent = 'zoom actuel ×' + fmt(s.z, s.z < 10 ? 1 : 0);
   }

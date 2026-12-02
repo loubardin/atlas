@@ -22,6 +22,6 @@ Le bouton « Exporter le thème » du panneau produit un fichier de thème compl
 
 ## Ce qui relève de l’interprétation
 
-Ne modifient aucune géométrie : variation de ton des parcelles, rangs de vigne orientés selon le plus long côté de la parcelle, frondaisons (motif), lignes de rivage, ombres portées, pans de toiture dessinés dans le rectangle orienté de chaque emprise puis découpés par l’emprise réelle (croupes si trapu, deux pans si allongé). L’échelle affichée est approximative (unité estimée à 1 m par recoupement de distances).
+Ne modifient aucune géométrie : variation de ton des parcelles, rangs de vigne orientés selon le plus long côté de la parcelle, frondaisons (motif), lignes de rivage, ombres portées, pans de toiture dessinés dans le rectangle orienté de chaque emprise puis découpés par l’emprise réelle (croupes si trapu, deux pans si allongé). Calage GPS : `data/georef.json`, calculé par `tools/georef.py` (GitHub Action « Calage géographique ») en superposant les emprises OSM aux bâtiments de la carte — 17 079 paires, erreur moyenne 4 cm ; 1 unité = 0,9994 m.
 
 Données © contributeurs OpenStreetMap — ODbL.

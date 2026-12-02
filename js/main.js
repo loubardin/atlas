@@ -1,12 +1,12 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203005623';
-import { Renderer, grainTile } from './render.js?v=20261203005623';
-import { Labels } from './labels.js?v=20261203005623';
-import { Themes } from './theme.js?v=20261203005623';
-import { UI } from './ui.js?v=20261203005623';
-import { Selection } from './select.js?v=20261203005623';
-import { Locator } from './locate.js?v=20261203005623';
-import { Scales } from './scales.js?v=20261203005623';
+import { View } from './view.js?v=20261203005753';
+import { Renderer, grainTile } from './render.js?v=20261203005753';
+import { Labels } from './labels.js?v=20261203005753';
+import { Themes } from './theme.js?v=20261203005753';
+import { UI } from './ui.js?v=20261203005753';
+import { Selection } from './select.js?v=20261203005753';
+import { Locator } from './locate.js?v=20261203005753';
+import { Scales } from './scales.js?v=20261203005753';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -14,7 +14,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203005623'; // estampillé par tools/bump.py
+const V = '20261203005753'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
