@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203022753';
-import { fontCSS } from './labels.js?v=20261203022753';
-import { alpha } from './color.js?v=20261203022753';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203023636';
+import { fontCSS } from './labels.js?v=20261203023636';
+import { alpha } from './color.js?v=20261203023636';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -242,6 +242,22 @@ export class Selection {
     if (focusLast) box.querySelector('.qcard:last-child .qt')?.focus();
   }
   syncDraft() {} // les champs écrivent directement dans le brouillon
+
+  // Mission en cours : première étape active dans l'ordre des quêtes, sinon la plus proche
+  currentMission(pos) {
+    const ok = k => this.fiches[k] && this.shown(k) && this.status(k) === 'active';
+    if (this.ql) for (const l of Object.values(this.ql.lines)) {
+      if (this.ql.lineLocked(l)) continue;
+      for (const s of l.steps) if (ok(s.key)) return { key: s.key, line: l.name };
+    }
+    let best = null, bd = Infinity;
+    for (const k of Object.keys(this.fiches)) {
+      if (!ok(k)) continue;
+      const c = this.locate(k, this.fiches[k]), d = pos ? Math.hypot(c.x - pos.x, c.y - pos.y) : 0;
+      if (d < bd) { bd = d; best = { key: k }; }
+    }
+    return best;
+  }
 
   // Visible pour le joueur ? (sans module de quêtes : tout est visible)
   shown(key) { return !this.ql || this.ql.creator || this.ql.isVisible(key); }

@@ -19,9 +19,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#2f261e;overscroll-beh
 body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #stage{position:fixed;inset:0;touch-action:none}
 #map{display:block}
-#veil{position:fixed;inset:0;display:grid;place-items:center;background:#efe3c6;transition:opacity .6s;pointer-events:none}
-#veil span{font:22px var(--sc);letter-spacing:.2em;opacity:.7}
-.ready #veil{opacity:0}
+#veil{position:fixed;inset:0;display:grid;place-items:center;background:#16110c;transition:opacity .7s;pointer-events:none;z-index:50}
+.booted #veil{opacity:0}
+.boot{display:flex;flex-direction:column;align-items:center;gap:22px}
+#veil span{font:15px -apple-system,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#f3e7cd;opacity:.8}
+.radar{position:relative;width:120px;height:120px;border-radius:50%;border:1.5px solid rgba(243,231,205,.35);overflow:hidden;
+  background:radial-gradient(circle,rgba(243,231,205,.06) 0 30%,transparent 31%),radial-gradient(circle,transparent 0 62%,rgba(243,231,205,.12) 63% 64%,transparent 65%)}
+.radar em{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(255,61,154,.0) 0deg,rgba(255,61,154,.0) 280deg,rgba(255,61,154,.55) 360deg);animation:sweep 1.4s linear infinite}
+.radar i{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;border:1.5px solid rgba(255,61,154,.7);animation:ping 1.8s ease-out infinite;opacity:0}
+.radar i:nth-child(2){animation-delay:.6s}.radar i:nth-child(3){animation-delay:1.2s}
+.radar b{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px;border-radius:50%;background:#5a4a3a;box-shadow:0 0 0 3px rgba(243,231,205,.15);transition:background .3s,box-shadow .3s}
+.found .radar b{background:#ff3d9a;box-shadow:0 0 0 5px rgba(255,61,154,.3),0 0 22px #ff3d9a}
+.nogps .radar b{background:#8a7a6a}
+@keyframes sweep{to{transform:rotate(360deg)}}
+@keyframes ping{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(9)}}
+#mission{position:fixed;left:50%;top:calc(var(--sa-t) + 74px);z-index:40;min-width:220px;max-width:min(340px,88vw);padding:10px 18px 12px;border-radius:12px;
+  background:linear-gradient(135deg,#ff2d8f,#ff6fb5);color:#fff;text-align:center;box-shadow:0 10px 30px rgba(255,45,143,.45);
+  transform:translate(-50%,-14px) scale(.6);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.6,.4,1),opacity .3s}
+#mission.pop{transform:translate(-50%,0) scale(1);opacity:1;pointer-events:auto}
+#mission small{display:block;font:700 11px -apple-system,sans-serif;letter-spacing:.22em;text-transform:uppercase;opacity:.9}
+#mission b{display:block;font:800 21px/1.15 -apple-system,'Helvetica Neue',sans-serif;letter-spacing:.02em;margin:2px 0}
+#mission span{display:block;font:500 14px/1.3 -apple-system,sans-serif;opacity:.95}
 
 /* Cartouche */
 #title{position:fixed;top:calc(var(--sa-t) + 10px);left:calc(var(--sa-l) + 12px);pointer-events:none;
@@ -173,7 +191,8 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 </head>
 <body>
 <div id="stage"><canvas id="map" aria-label="Carte interactive de Chazay-d’Azergues"></canvas></div>
-<div id="veil"><span>Chazay</span></div>
+<div id="veil"><div class="boot"><div class="radar"><i></i><i></i><i></i><em></em><b></b></div><span id="bootText">Chazay</span></div></div>
+<div id="mission" role="status"><small>Mission en cours</small><b></b><span></span></div>
 
 <div id="title"><b>Chazay-d’Azergues</b><small>et ses environs · vallée de l’Azergues</small></div>
 <div id="tools"></div>
@@ -232,7 +251,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203022753';
+const VERSION = '20261203023636';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -244,6 +263,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203022753"></script>
+<script type="module" src="js/main.js?v=20261203023636"></script>
 </body>
 </html>

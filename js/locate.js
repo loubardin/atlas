@@ -6,7 +6,7 @@ export class Locator {
   constructor(app, georef) {
     this.app = app;
     this.g = georef && !georef.error && georef.x ? georef : null;
-    this.pos = null; this.watch = null; this.follow = false;
+    this.pos = null; this.watch = null; this.follow = false; this.quiet = false; this.waiters = [];
     this.toastEl = document.getElementById('toast');
   }
 
@@ -20,6 +20,19 @@ export class Locator {
     const dot = c => c.reduce((s, a, i) => s + a * t[i], 0);
     return [dot(this.g.x), dot(this.g.y)];
   }
+
+  // Lance le suivi sans bouger la carte ; résout à la première position (ou null)
+  start(timeout = 6000) {
+    if (!this.ready || !navigator.geolocation) return Promise.resolve(null);
+    if (this.pos) return Promise.resolve(this.pos);
+    this.quiet = true;
+    if (this.watch == null) this.watch = navigator.geolocation.watchPosition(p => this.update(p), e => this.fail(e),
+      { enableHighAccuracy: true, maximumAge: 3000, timeout: 20000 });
+    return new Promise(res => { this.waiters.push(res); setTimeout(() => res(this.pos), timeout); });
+  }
+
+  // Onde de choc rose sur la position (effet d'arrivée)
+  pulse() { this.fx = performance.now(); this.app.request(); }
 
   // Bouton : 1er appui = démarrer et centrer ; ensuite = recentrer et suivre
   press() {
@@ -53,6 +66,8 @@ export class Locator {
     const raw = [x, y];
     if (snap) [x, y] = [snap.x, snap.y];
     this.pos = { x, y, raw, snapped: !!snap, acc: c.accuracy, heading: c.heading, speed: c.speed, t: Date.now() };
+    try { localStorage.setItem('atlas.gps', '1'); } catch {}
+    if (first) { this.waiters.forEach(w => w(this.pos)); this.waiters = []; }
     const [bx, by, bw, bh] = this.app.geo.meta.bounds;
     if (x < bx || y < by || x > bx + bw || y > by + bh) {
       const dx = Math.max(bx - x, 0, x - bx - bw), dy = Math.max(by - y, 0, y - by - bh);
@@ -71,6 +86,7 @@ export class Locator {
   }
 
   fail(e) {
+    if (this.quiet && e.code !== 1) return; // démarrage : pas de message pour un simple délai
     const msg = { 1: 'Localisation refusée : autorise-la pour Safari (Réglages › Confidentialité › Service de localisation).',
       2: 'Position introuvable pour le moment.', 3: 'La localisation met trop de temps à répondre.' }[e.code] || 'Erreur de localisation.';
     this.toast(msg);
@@ -89,6 +105,25 @@ export class Locator {
   draw(ctx, v, dpr) {
     if (!this.pos) return false;
     const { x: wx, y: wy, acc, heading, speed } = this.pos;
+    let busy = false;
+    if (this.fx) {
+      const t = (performance.now() - this.fx) / 1600;
+      if (t >= 1) this.fx = 0;
+      else {
+        busy = true;
+        const sx = (wx - v.cx) * v.s + v.W / 2, sy = (wy - v.cy) * v.s + v.H / 2;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        for (const d of [0, 0.18, 0.36]) {
+          const u = Math.max(0, Math.min(1, (t - d) / 0.64));
+          if (u <= 0 || u >= 1) continue;
+          const e = 1 - Math.pow(1 - u, 3);
+          ctx.strokeStyle = `rgba(255,61,154,${0.85 * (1 - u)})`; ctx.lineWidth = 4 * (1 - u) + 1;
+          ctx.beginPath(); ctx.arc(sx, sy, 10 + e * 90, 0, 7); ctx.stroke();
+        }
+        ctx.fillStyle = `rgba(255,61,154,${0.25 * (1 - t)})`;
+        ctx.beginPath(); ctx.arc(sx, sy, 10 + t * 40, 0, 7); ctx.fill();
+      }
+    }
     const x = (wx - v.cx) * v.s + v.W / 2, y = (wy - v.cy) * v.s + v.H / 2;
     if (x < -200 || y < -200 || x > v.W + 200 || y > v.H + 200) return false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -112,6 +147,6 @@ export class Locator {
       ctx.fillStyle = '#141414'; ctx.beginPath(); ctx.arc(x, y, 3, 0, 7); ctx.fill();
     }
     ctx.globalAlpha = 1;
-    return false;
+    return busy;
   }
 }

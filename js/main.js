@@ -1,14 +1,14 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203022753';
-import { Renderer, grainTile } from './render.js?v=20261203022753';
-import { Labels } from './labels.js?v=20261203022753';
-import { Themes } from './theme.js?v=20261203022753';
-import { UI } from './ui.js?v=20261203022753';
-import { Selection } from './select.js?v=20261203022753';
-import { Locator } from './locate.js?v=20261203022753';
-import { loadThemeFonts } from './fonts.js?v=20261203022753';
-import { QuestLines } from './questlines.js?v=20261203022753';
-import { Scales } from './scales.js?v=20261203022753';
+import { View } from './view.js?v=20261203023636';
+import { Renderer, grainTile } from './render.js?v=20261203023636';
+import { Labels } from './labels.js?v=20261203023636';
+import { Themes } from './theme.js?v=20261203023636';
+import { UI } from './ui.js?v=20261203023636';
+import { Selection } from './select.js?v=20261203023636';
+import { Locator } from './locate.js?v=20261203023636';
+import { loadThemeFonts } from './fonts.js?v=20261203023636';
+import { QuestLines } from './questlines.js?v=20261203023636';
+import { Scales } from './scales.js?v=20261203023636';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }, { id: 'gta-vi', name: 'GTA VI · Vice City' }, { id: 'gta-vi-carte', name: 'GTA VI · carte du jeu' }];
 
@@ -16,7 +16,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203022753'; // estampillé par tools/bump.py
+const V = '20261203023636'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -86,7 +86,7 @@ function renderOverview() {
   c.width = ow; c.height = Math.round(ow * bh / bw);
   ovK = ow / bw;
   const v = { cx: bx + bw / 2, cy: by + bh / 2, k: ovK, W: c.width, H: c.height, dpr, z: ovK / kFit() };
-  ovJob = startJob(c, v, () => { ovJob = null; overview = c; baseView = null; document.body.classList.add('ready'); request(); });
+  ovJob = startJob(c, v, () => { ovJob = null; overview = c; baseView = null; document.body.classList.add('ready'); request(); boot.ready?.(); });
 }
 
 function same(a, b) { return a && b && Math.abs(a.cx - b.cx) < 1e-6 && Math.abs(a.cy - b.cy) < 1e-6 && Math.abs(a.k / b.k - 1) < 1e-6; }
@@ -140,7 +140,7 @@ function frame() {
   }
   labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
   if (sel.draw(ctx, view.state(), dpr, T, scales.reader(view.z))) labelsBusy = true;
-  loc.draw(ctx, view.state(), dpr);
+  if (loc.draw(ctx, view.state(), dpr)) labelsBusy = true;
   ui.update(view.state());
   if (job || labelsBusy) request();
   if (!view.busy) saveHash();
@@ -153,6 +153,7 @@ function paintLoading() {
 
 // Position mémorisée dans l'adresse (#zoom/x/y) sans recharger la page
 let hashT = 0, ovT = 0;
+const boot = {}; // séquence d'ouverture
 function saveHash() {
   clearTimeout(hashT);
   hashT = setTimeout(() => {
@@ -203,4 +204,42 @@ renderOverview();
 // Polices du thème (chargées à la demande depuis Google Fonts)
 function loadFonts() { loadThemeFonts(T, () => { labels.widths.clear(); request(); }); }
 loadFonts();
+// ---- Séquence d'ouverture : radar GPS, position, plongée sur le joueur, mission en cours ----
+(async () => {
+  const veil = document.getElementById('veil'), txt = document.getElementById('bootText');
+  const say = t => { if (txt) txt.textContent = t; };
+  await new Promise(r => overview ? r() : (boot.ready = r));
+  say(loc.ready && navigator.geolocation ? 'Recherche du signal GPS…' : 'Ouverture de la carte…');
+  const t0 = performance.now();
+  const pos = await loc.start(6500);
+  await new Promise(r => setTimeout(r, Math.max(0, 900 - (performance.now() - t0)))); // laisser le radar tourner un instant
+  veil.classList.add(pos ? 'found' : 'nogps');
+  say(pos ? 'Position trouvée' : 'Sans GPS');
+  await new Promise(r => setTimeout(r, 450));
+  const [bx, by, bw, bh] = geo.meta.bounds;
+  const inside = pos && pos.x > bx && pos.y > by && pos.x < bx + bw && pos.y < by + bh;
+  const m = sel.currentMission(inside ? pos : null);
+  const mc = m ? sel.locate(m.key, sel.fiches[m.key]) : null;
+  const target = inside ? pos : mc;
+  if (target) { view.cx = bx + bw / 2; view.cy = by + bh / 2; view.s = view.fit; } // départ en vue d'ensemble
+  document.body.classList.add('booted');
+  request();
+  if (target) {
+    await new Promise(r => setTimeout(r, 250));
+    view.flyTo(target.x, target.y, inside ? 9 : 8, 1500);
+    await new Promise(r => setTimeout(r, 1550));
+    if (inside) loc.pulse();
+  }
+  if (m) {
+    const d = sel.fiches[m.key], goal = sel.current(d)?.t;
+    const el = document.getElementById('mission');
+    el.querySelector('b').textContent = m.line || d.name;
+    el.querySelector('span').textContent = (m.line ? d.name + (goal ? ' — ' : '') : '') + (goal || '');
+    el.onclick = () => { el.classList.remove('pop'); sel.openQuest(m.key); };
+    await new Promise(r => setTimeout(r, inside ? 350 : 100));
+    el.classList.add('pop');
+    setTimeout(() => el.classList.remove('pop'), 5500);
+  }
+})();
+
 window.atlas = { view, R, labels, themes, scales, get sel() { return sel; }, get ql() { return ql; }, get cost() { return cost; } }; // utile au débogage

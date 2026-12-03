@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203022753';
-import { LEVELS, PARAMS } from './scales.js?v=20261203022753';
+import { FONTS } from './fonts.js?v=20261203023636';
+import { LEVELS, PARAMS } from './scales.js?v=20261203023636';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
