@@ -3,10 +3,17 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { fontCSS } from './labels.js?v=20261203011736';
-import { alpha } from './color.js?v=20261203011736';
+import { fontCSS } from './labels.js?v=20261203011908';
+import { alpha } from './color.js?v=20261203011908';
 
 const KEY = 'atlas.fiches';
+// Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
+const ARTICLE = /^(?:(?:le|la|les|un|une|des|du|au|aux|de\s+la|de\s+l['’]|de)\s+|l['’]\s*|d['’]\s*)/i;
+const initial = n => {
+  const s = n.trim().replace(ARTICLE, '');
+  const c = [...(s || n.trim())].find(ch => /\p{L}|\p{N}/u.test(ch));
+  return c ? c.toLocaleUpperCase('fr') : '?';
+};
 const INK = '#1d140c'; // encre des médaillons, identique dans tous les thèmes
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];
 const fmt = (x, d = 0) => x.toFixed(d).replace('.', ',');
@@ -306,7 +313,7 @@ export class Selection {
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,248,230,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r - 2.6, 0, 7); ctx.stroke();
-    const letter = (d.name || d.cat || '?').trim().charAt(0).toUpperCase() || '?';
+    const letter = initial(d.name || d.cat || '?');
     ctx.fillStyle = INK; ctx.font = fontCSS({ ...T.text.marker, italic: false, caps: 'none' }, size);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(letter, x, y + 1);
