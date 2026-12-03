@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203015155';
-import { fontCSS } from './labels.js?v=20261203015155';
-import { alpha } from './color.js?v=20261203015155';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203021415';
+import { fontCSS } from './labels.js?v=20261203021415';
+import { alpha } from './color.js?v=20261203021415';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -48,27 +48,42 @@ export class Selection {
   save() { try { localStorage.setItem(KEY, JSON.stringify(this.fiches)); } catch {} }
 
   // ---------- Toucher ----------
-  tap(x, y) {
+  // Bâtiment sous le doigt (ou le plus proche à 14 px près), -1 sinon
+  hitBuilding(x, y) {
     const v = this.app.view;
-    const m = this.markerAt(x, y);
-    if (m) { this.openKey(m.key); return; }
-    if (v.z < 2) { if (this.cur) this.close(); return; }
+    if (v.z < 2) return -1;
     const [wx, wy] = v.toWorld(x, y);
-    const tol = 14 / v.s; // tolérance de 14 px autour du doigt
+    const tol = 14 / v.s;
     let best = -1, bd = Infinity;
     for (const c of this.app.R.grid.buildings.visible([wx - tol, wy - tol, wx + tol, wy + tol])) {
       for (const i of c.idx) {
         const f = this.B[i];
         if (wx < f[1] - tol || wx > f[3] + tol || wy < f[2] - tol || wy > f[4] + tol) continue;
-        if (this.hitCtx.isPointInPath(this.path(i), wx, wy, 'evenodd')) { best = i; bd = 0; break; }
-        const dx = Math.max(f[1] - wx, 0, wx - f[3]), dy = Math.max(f[2] - wy, 0, wy - f[4]);
-        const d = Math.hypot(dx, dy);
+        if (this.hitCtx.isPointInPath(this.path(i), wx, wy, 'evenodd')) return i;
+        const d = Math.hypot(Math.max(f[1] - wx, 0, wx - f[3]), Math.max(f[2] - wy, 0, wy - f[4]));
         if (d < bd) { bd = d; best = i; }
       }
-      if (bd === 0) break;
     }
-    if (best < 0 || bd > tol) { if (this.cur) this.close(); return; }
-    this.open(best);
+    return bd <= tol ? best : -1;
+  }
+
+  // Tap : ouvre le journal de quêtes d'un lieu existant ; ailleurs, ferme
+  tap(x, y) {
+    const m = this.markerAt(x, y);
+    if (m) return this.openQuest(m.key);
+    const i = this.hitBuilding(x, y);
+    if (i >= 0 && this.fiches[this.key(this.B[i])]) return this.openQuest(this.key(this.B[i]));
+    if (this.cur) this.close();
+  }
+
+  // Appui long : éditeur du lieu touché, ou création (sur la maison ou au point)
+  longPress(x, y) {
+    const m = this.markerAt(x, y);
+    if (m) return this.openKey(m.key);
+    const i = this.hitBuilding(x, y);
+    if (i >= 0) return this.open(i);
+    const [wx, wy] = this.app.view.toWorld(x, y);
+    this.openPlace(wx, wy);
   }
 
   // Met le bâtiment en valeur : zoom pour qu'il occupe ~45 % de la largeur,
@@ -89,19 +104,19 @@ export class Selection {
     this.app.request();
   }
 
-  openKey(key) {
+  openKey(key, fly = true) {
     const c = this.locate(key, this.fiches[key]);
     if (!c) return;
-    if (c.i >= 0) return this.open(c.i);
-    this.openPlace(c.x, c.y, key);
+    if (c.i >= 0) return this.open(c.i, fly);
+    this.openPlace(c.x, c.y, key, fly);
   }
 
   // Lieu libre : appui long n'importe où (ou réouverture d'un lieu existant)
-  openPlace(x, y, key) {
+  openPlace(x, y, key, fly = true) {
     this.sel = -1;
     this.cur = { key: key || 'p:' + x.toFixed(1) + ',' + y.toFixed(1), i: -1, x, y };
     const v = this.app.view, z = Math.max(v.z, 4), s = z * v.fit;
-    v.flyTo(x, y + (v.H * 0.5 - v.H * 0.3) / s, z, 500);
+    if (fly) v.flyTo(x, y + (v.H * 0.5 - v.H * 0.3) / s, z, 500);
     this.fill();
     this.app.ui.openSheet('fiche');
     if (!this.fiches[this.cur.key]) setTimeout(() => this.el.name.focus(), 350);
@@ -118,7 +133,9 @@ export class Selection {
   // ---------- Fiche ----------
   buildSheet() {
     const $ = s => document.querySelector(s);
-    this.el = { title: $('#fTitle'), facts: $('#fFacts'), name: $('#fName'), cat: $('#fCat'), addr: $('#fAddr'), notes: $('#fNotes'), icon: $('#fIcon'), grid: $('#fIcons') };
+    this.el = { title: $('#fTitle'), facts: $('#fFacts'), name: $('#fName'), cat: $('#fCat'), addr: $('#fAddr'), notes: $('#fNotes'), icon: $('#fIcon'), grid: $('#fIcons'), quests: $('#fQuests'), after: $('#fAfter') };
+    $('#fAddQuest').onclick = () => { this.syncDraft(); this.draft.push({ t: '', done: false }); this.renderDraft(true); };
+    this.buildQuestSheet();
     // Grille des pictogrammes (aucun = bulle avec initiale)
     this.el.grid.innerHTML = `<button data-i="" class="none">Bulle</button>` + ICON_GROUPS.map(([g, list]) =>
       `<h4>${g}</h4>` + list.map(([id, label]) => `<button data-i="${id}" title="${label}" aria-label="${label}">${iconSVG(id, 24)}</button>`).join('')).join('');
@@ -158,19 +175,140 @@ export class Selection {
     this.el.name.value = d.name || ''; this.el.cat.value = d.cat || '';
     this.el.addr.value = d.addr || ''; this.el.notes.value = d.notes || '';
     this.setIcon(d.icon || ''); this.el.grid.hidden = true;
+    this.draft = this.quests(d).map(q => ({ ...q })); this.renderDraft();
+    const others = Object.entries(this.fiches).filter(([k, x]) => k !== this.cur.key && x && x.name);
+    this.el.after.innerHTML = '<option value="">— disponible tout de suite —</option>' + others.map(([k, x]) => `<option value="${k}">${x.name.replace(/</g, '&lt;')}</option>`).join('');
+    this.el.after.value = d.after && this.fiches[d.after] ? d.after : '';
     document.querySelector('#fDel').hidden = !this.fiches[this.cur.key];
   }
 
   commit(closeAfter) {
     if (!this.cur) return;
     const k = this.cur.key;
-    const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim(), ...(this.icon ? { icon: this.icon } : {}) };
-    if (!d.name && !d.cat && !d.addr && !d.notes) { delete this.fiches[k]; this.fiches[k] = null; }
+    this.syncDraft();
+    const quests = this.draft.filter(q => q.t.trim()).map(q => ({ t: q.t.trim(), done: !!q.done }));
+    const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim(),
+      ...(this.icon ? { icon: this.icon } : {}), ...(quests.length ? { quests } : {}), ...(this.el.after.value ? { after: this.el.after.value } : {}) };
+    if (!d.name && !d.cat && !d.addr && !d.notes && !quests.length) { delete this.fiches[k]; this.fiches[k] = null; }
     else this.fiches[k] = { ...d, ...(this.cur.i < 0 ? { x: +this.cur.x.toFixed(1), y: +this.cur.y.toFixed(1) } : {}), t: new Date().toISOString().slice(0, 10) };
     this.save();
     if (this.fiches[k] === null) delete this.fiches[k];
     this.app.request();
     if (closeAfter) this.close(); else this.fill();
+  }
+
+  // ---- Objectifs dans l'éditeur ----
+  renderDraft(focusLast) {
+    const box = this.el.quests;
+    box.innerHTML = '';
+    this.draft.forEach((q, n) => {
+      const r = document.createElement('div'); r.className = 'qedit' + (q.done ? ' done' : '');
+      r.innerHTML = `<span class="qn">${n + 1}</span><input type="text" placeholder="Objectif ${n + 1}" autocomplete="off"><button aria-label="Monter">↑</button><button aria-label="Descendre">↓</button><button aria-label="Supprimer">✕</button>`;
+      const [inp, up, down, del] = r.querySelectorAll('input, button');
+      inp.value = q.t;
+      inp.oninput = () => { q.t = inp.value; };
+      up.onclick = () => { if (n) { this.syncDraft(); [this.draft[n - 1], this.draft[n]] = [this.draft[n], this.draft[n - 1]]; this.renderDraft(); } };
+      down.onclick = () => { if (n < this.draft.length - 1) { this.syncDraft(); [this.draft[n + 1], this.draft[n]] = [this.draft[n], this.draft[n + 1]]; this.renderDraft(); } };
+      del.onclick = () => { this.syncDraft(); this.draft.splice(n, 1); this.renderDraft(); };
+      box.append(r);
+    });
+    if (focusLast) box.querySelector('.qedit:last-child input')?.focus();
+  }
+  syncDraft() { this.el.quests.querySelectorAll('.qedit input').forEach((inp, n) => { if (this.draft[n]) this.draft[n].t = inp.value; }); }
+
+  // ---------- État des missions ----------
+  quests(d) { return Array.isArray(d?.quests) ? d.quests : []; }
+  complete(d) { return this.quests(d).every(q => q.done); }   // sans objectif : considéré comme terminé
+  locked(key, depth = 0) {
+    const d = this.fiches[key];
+    if (!d || !d.after || depth > 20) return false;
+    const p = this.fiches[d.after];
+    if (!p) return false;
+    return !this.complete(p) || this.locked(d.after, depth + 1);
+  }
+  // 'locked' | 'active' (objectifs restants) | 'done' (tout fait) | 'plain' (aucun objectif)
+  status(key) {
+    const d = this.fiches[key];
+    if (!d) return 'plain';
+    if (this.locked(key)) return 'locked';
+    const q = this.quests(d);
+    if (!q.length) return 'plain';
+    return q.every(x => x.done) ? 'done' : 'active';
+  }
+  current(d) { return this.quests(d).find(q => !q.done); }
+
+  // ---------- Journal de quêtes (tap) ----------
+  buildQuestSheet() {
+    const $ = s => document.querySelector(s);
+    this.q = { title: $('#qTitle'), icon: $('#qIcon'), meta: $('#qMeta'), notes: $('#qNotes'), status: $('#qStatus'), list: $('#qList') };
+    $('#qEdit').onclick = () => { const k = this.cur?.key; if (k) this.openKey(k, false); };
+    $('#qReset').onclick = () => {
+      const d = this.fiches[this.cur?.key];
+      if (!d || !this.quests(d).length || !confirm('Décocher tous les objectifs de ce lieu ?')) return;
+      d.quests.forEach(q => q.done = false); this.save(); this.renderQuest(); this.app.request();
+    };
+    document.querySelector('#quete .x').addEventListener('click', () => { this.sel = -1; this.cur = null; this.app.request(); });
+  }
+
+  openQuest(key) {
+    const c = this.locate(key, this.fiches[key]);
+    if (!c) return;
+    this.cur = c; this.sel = c.i;
+    const v = this.app.view, z = Math.max(v.z, c.i >= 0 ? 10 : 6), s = z * v.fit;
+    v.flyTo(c.x, c.y + (v.H * 0.5 - v.H * 0.3) / s, z, 500);
+    this.renderQuest();
+    this.app.ui.openSheet('quete');
+    this.app.request();
+  }
+
+  renderQuest() {
+    const k = this.cur?.key, d = this.fiches[k];
+    if (!d) return;
+    const st = this.status(k), q = this.quests(d), T = this.app.theme;
+    this.q.title.textContent = d.name || 'Lieu';
+    this.q.icon.innerHTML = d.icon ? iconSVG(d.icon, 22) : `<b>${initial(d.name || '?')}</b>`;
+    this.q.icon.style.background = (T.quest?.[d.cat] || QUEST[d.cat] || QUEST.default);
+    this.q.meta.textContent = [d.cat, d.addr].filter(Boolean).join(' · ');
+    this.q.notes.textContent = d.notes || ''; this.q.notes.hidden = !d.notes;
+    const ul = this.q.list; ul.innerHTML = '';
+    const done = q.filter(x => x.done).length;
+    if (st === 'locked') {
+      const p = this.fiches[d.after];
+      this.q.status.innerHTML = `🔒 Mission verrouillée — termine d’abord « ${(p?.name || 'un autre lieu').replace(/</g, '&lt;')} ».`;
+      return;
+    }
+    if (!q.length) { this.q.status.textContent = 'Aucun objectif ici. Reste appuyé sur le lieu pour en ajouter.'; return; }
+    this.q.status.textContent = st === 'done' ? `Mission accomplie · ${done}/${q.length}` : `Objectifs · ${done}/${q.length}`;
+    const first = q.findIndex(x => !x.done);
+    q.forEach((x, n) => {
+      const li = document.createElement('li');
+      if (x.done) {
+        li.className = 'ok'; li.innerHTML = `<span class="box">✓</span><span></span>`;
+        li.lastChild.textContent = x.t;
+        // seul le dernier objectif coché peut être décoché (l'ordre reste cohérent)
+        if (n === (first < 0 ? q.length : first) - 1) li.onclick = () => this.check(k, n, false);
+      } else if (n === first) {
+        li.className = 'now'; li.innerHTML = `<span class="box"></span><span></span>`;
+        li.lastChild.textContent = x.t;
+        li.onclick = () => this.check(k, n, true);
+      } else {
+        li.className = 'lock'; li.innerHTML = `<span class="box">🔒</span><span>Objectif verrouillé</span>`;
+      }
+      ul.append(li);
+    });
+  }
+
+  check(k, n, value) {
+    const d = this.fiches[k];
+    const before = new Set(Object.keys(this.fiches).filter(x => this.locked(x)));
+    d.quests[n].done = value;
+    this.save();
+    if (value && this.complete(d)) {
+      const unlocked = [...before].filter(x => !this.locked(x)).map(x => this.fiches[x]?.name).filter(Boolean);
+      this.app.ui.toast(`Mission accomplie : « ${d.name} »` + (unlocked.length ? ` — nouvelle mission : « ${unlocked.join(' », « ')} »` : ''));
+      this.poke();
+    }
+    this.renderQuest(); this.app.request();
   }
 
   setIcon(id) {
@@ -195,7 +333,7 @@ export class Selection {
   // Tous les points (fiches) avec leur position, pour la détection d'arrivée
   points() {
     const out = [];
-    for (const [k, d] of Object.entries(this.fiches)) { const c = d ? this.locate(k, d) : null; if (c) out.push({ key: k, name: d.name, x: c.x, y: c.y }); }
+    for (const [k, d] of Object.entries(this.fiches)) { const c = d ? this.locate(k, d) : null; if (c && !this.locked(k)) out.push({ key: k, name: d.name, x: c.x, y: c.y, goal: this.current(d)?.t }); }
     return out;
   }
 
@@ -271,15 +409,21 @@ export class Selection {
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
       if (qs < 1) continue;
+      // État de la mission : seules les missions actives pulsent et ont une flèche de bord
+      const st = this.fiches[c.key] ? this.status(c.key) : 'plain';
+      const live = st === 'active' && pulse;
+      if (!on && st !== 'active' && !isSel) continue;
+      ctx.globalAlpha = st === 'locked' && !isSel ? 0.35 : 1;
       if (on && d.icon && ICONS.has(d.icon)) {
         // Pictogramme gravé à la place de la bulle, centré sur le lieu
         const sz = isSel ? qi * 1.15 : qi;
-        if (pulse || isSel) {
+        if (live || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(x, y, sz * 0.62 + t * 14, 0, 7); ctx.stroke();
         }
         drawIcon(ctx, d.icon, x, y, sz, T.text.picto?.color || T.text.marker.color, T.text.halo, Math.max(1.5, this.haloPx || 3));
+        if (st === 'done') this.badge(ctx, x + sz * 0.45, y - sz * 0.45);
         const fs = isSel ? Math.max(ql, 11) : ql;
         if (d.name && fs >= 4) {
           ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -290,12 +434,13 @@ export class Selection {
         this.hits.push({ x, y, key: c.key });
       } else if (on) {
         const r = isSel ? qs * 1.17 : qs;
-        if (pulse || isSel) {
+        if (live || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(x, y - r - 6, r + t * 16, 0, 7); ctx.stroke();
         }
         this.pin(ctx, x, y, r, color, d, T);
+        if (st === 'done') this.badge(ctx, x + r * 0.8, y - r * 1.9 - 6);
         const fs = isSel ? Math.max(ql, 11) : ql;
         if (d.name && fs >= 4) {
           ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -317,7 +462,16 @@ export class Selection {
         this.hits.push({ x: ex, y: ey, key: c.key, edge: true });
       }
     }
+    ctx.globalAlpha = 1;
     return pulse || !!this.cur || !!this.here;
+  }
+
+  // Coche verte : mission accomplie
+  badge(ctx, x, y) {
+    ctx.fillStyle = '#3fae5a'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 3, y); ctx.lineTo(x - 0.8, y + 2.3); ctx.lineTo(x + 3.2, y - 2.4); ctx.stroke();
   }
 
   // Anneau qui se remplit sous le doigt pendant l'appui long

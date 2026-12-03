@@ -1,13 +1,13 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203015155';
-import { Renderer, grainTile } from './render.js?v=20261203015155';
-import { Labels } from './labels.js?v=20261203015155';
-import { Themes } from './theme.js?v=20261203015155';
-import { UI } from './ui.js?v=20261203015155';
-import { Selection } from './select.js?v=20261203015155';
-import { Locator } from './locate.js?v=20261203015155';
-import { loadThemeFonts } from './fonts.js?v=20261203015155';
-import { Scales } from './scales.js?v=20261203015155';
+import { View } from './view.js?v=20261203021415';
+import { Renderer, grainTile } from './render.js?v=20261203021415';
+import { Labels } from './labels.js?v=20261203021415';
+import { Themes } from './theme.js?v=20261203021415';
+import { UI } from './ui.js?v=20261203021415';
+import { Selection } from './select.js?v=20261203021415';
+import { Locator } from './locate.js?v=20261203021415';
+import { loadThemeFonts } from './fonts.js?v=20261203021415';
+import { Scales } from './scales.js?v=20261203021415';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }, { id: 'gta-vi', name: 'GTA VI · Vice City' }, { id: 'gta-vi-carte', name: 'GTA VI · carte du jeu' }];
 
@@ -15,7 +15,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203015155'; // estampillé par tools/bump.py
+const V = '20261203021415'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -185,11 +185,11 @@ const ui = new UI({
 });
 
 view.onChange = () => { sel?.poke(); request(); };
-sel = new Selection({ geo, R, view, get ui() { return ui; }, request }, fichesPub);
+sel = new Selection({ geo, R, view, get ui() { return ui; }, get theme() { return T; }, request }, fichesPub);
 view.onTap = (x, y) => sel.tap(x, y);
 const loc = new Locator({ geo, view, request, points: () => sel.points(), setHere: k => { sel.here = k; request(); } }, georef);
 stage.addEventListener('pointerdown', () => { loc.follow = false; });
-view.onLongPress = (x, y) => { const [wx, wy] = view.toWorld(x, y); sel.openPlace(wx, wy); };
+view.onLongPress = (x, y) => sel.longPress(x, y);
 let rs = 0;
 window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => { size(); renderOverview(); }, 120); });
 size();

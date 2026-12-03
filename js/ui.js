@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203015155';
-import { LEVELS, PARAMS } from './scales.js?v=20261203015155';
+import { FONTS } from './fonts.js?v=20261203021415';
+import { LEVELS, PARAMS } from './scales.js?v=20261203021415';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -97,6 +97,13 @@ export class UI {
       row?.classList.add('active'); sh.classList.add('peek');
     }, true);
     for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, end, true);
+  }
+
+  toast(msg, ms = 5000) {
+    const el = this.$('#toast'); if (!el) return;
+    clearTimeout(this._toast);
+    el.textContent = msg; el.classList.add('on');
+    this._toast = setTimeout(() => el.classList.remove('on'), ms);
   }
 
   openSheet(id) {

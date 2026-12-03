@@ -46,7 +46,7 @@ export class Locator {
     for (const q of pts) { const d = Math.hypot(q.x - x, q.y - y); if (d < nd) { nd = d; near = q; } }
     const keep = this.snap && near && near.key === this.snap.key && nd < radius * 1.5;
     const snap = keep ? near : (near && nd < radius ? near : null);
-    if (snap && (!this.snap || this.snap.key !== snap.key)) this.toast(`Tu es ${snap.name ? 'à « ' + snap.name + ' »' : 'arrivé'}.`);
+    if (snap && (!this.snap || this.snap.key !== snap.key)) this.toast(`Tu es ${snap.name ? 'à « ' + snap.name + ' »' : 'arrivé'}.` + (snap.goal ? ` Objectif : ${snap.goal}` : ''));
     this.snap = snap;
     this.app.setHere?.(snap ? snap.key : null);
     const raw = [x, y];

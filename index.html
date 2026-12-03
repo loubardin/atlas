@@ -110,6 +110,23 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .icongrid button{aspect-ratio:1;display:grid;place-items:center;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);padding:0}
 .icongrid button.none{grid-column:1/-1;aspect-ratio:auto;padding:8px;font:15px var(--serif)}
 .icongrid button.on{background:var(--ink);color:#f8f0dc}
+.qedit{display:flex;align-items:center;gap:6px;margin:5px 0}
+.qedit .qn{width:20px;text-align:center;opacity:.6;font-size:14px}
+.qedit input{flex:1;min-width:0}
+.qedit button{width:34px;height:34px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);padding:0;font:15px sans-serif}
+.qedit.done input{text-decoration:line-through;opacity:.6}
+.addq{width:100%;margin:4px 0 8px;font:15px var(--serif);padding:9px;border:1px dashed var(--edge);border-radius:8px;background:none;color:var(--ink)}
+.qicon{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#1d140c;border:1.5px solid #1d140c;flex:none}
+.qicon b{font:700 15px var(--sc)}
+.qnotes{margin:4px 0 8px;font-size:15px;white-space:pre-wrap}
+.qstatus{margin:6px 0;font:400 13px var(--sc);letter-spacing:.08em;opacity:.75}
+.qlist{list-style:none;margin:0;padding:0}
+.qlist li{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid rgba(74,56,38,.12);font-size:16px}
+.qlist .box{width:26px;height:26px;border:2px solid var(--ink);border-radius:6px;display:grid;place-items:center;flex:none;font:700 15px sans-serif}
+.qlist .ok{opacity:.55}.qlist .ok span:last-child{text-decoration:line-through}
+.qlist .ok .box{background:#3fae5a;border-color:#3fae5a;color:#fff}
+.qlist .now{font-weight:600;cursor:pointer}.qlist .now .box{border-color:#e0a21b;box-shadow:0 0 0 3px rgba(224,162,27,.25)}
+.qlist .lock{opacity:.45;font-style:italic}.qlist .lock .box{border-style:dashed;font-size:12px}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -147,7 +164,21 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
     <div id="fIcons" class="icongrid" hidden></div>
     <label>Adresse<input id="fAddr" type="text" autocomplete="off"></label>
     <label>Notes<textarea id="fNotes" rows="3"></textarea></label>
+    <label>Objectifs <small>(dans l’ordre : chacun débloque le suivant)</small></label>
+    <div id="fQuests"></div>
+    <button type="button" id="fAddQuest" class="addq">＋ Ajouter un objectif</button>
+    <label>Débloqué après<select id="fAfter"></select></label>
     <div class="actions"><button id="fSave" class="primary">Enregistrer</button><button id="fDel">Supprimer la fiche</button><button id="fExport">Exporter les fiches</button><button id="fImport">Importer des fiches</button></div>
+  </div>
+</section>
+<section class="sheet compact" id="quete" hidden>
+  <header><span id="qIcon" class="qicon"></span><h2 id="qTitle">Lieu</h2><button class="x" aria-label="Fermer"></button></header>
+  <p id="qMeta" class="hint"></p>
+  <div class="scroll">
+    <p id="qNotes" class="qnotes"></p>
+    <p id="qStatus" class="qstatus"></p>
+    <ul id="qList" class="qlist"></ul>
+    <div class="actions"><button id="qEdit">Modifier le lieu</button><button id="qReset">Recommencer</button></div>
   </div>
 </section>
 <section class="sheet" id="style" hidden>
@@ -158,7 +189,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203015155';
+const VERSION = '20261203021415';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -170,6 +201,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203015155"></script>
+<script type="module" src="js/main.js?v=20261203021415"></script>
 </body>
 </html>
