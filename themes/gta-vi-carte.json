@@ -1,0 +1,130 @@
+{
+  "id": "gta-vi-carte",
+  "name": "GTA VI · carte du jeu",
+  "paper": {
+    "color": "#1d2127",
+    "table": "#0c0e11",
+    "frame": "#2c3138",
+    "mottle": 0.02,
+    "grain": 0.035
+  },
+  "layers": {
+    "fields": {
+      "visible": true,
+      "fill": "#20252b",
+      "stroke": "#272c33"
+    },
+    "vines": {
+      "visible": true,
+      "fill": "#22272c",
+      "stroke": "#2a3037",
+      "rows": "#353c44",
+      "spacing": 2.4
+    },
+    "forest": {
+      "visible": true,
+      "fill": "#1c2a24",
+      "stroke": "#16201b",
+      "canopy": "#22352c",
+      "canopyLight": "#2f4a3c",
+      "shadow": "#0d1411"
+    },
+    "water": {
+      "visible": true,
+      "fill": "#16324a",
+      "stroke": "#1f4766",
+      "lines": "#23506f"
+    },
+    "waterlines": {
+      "visible": true,
+      "fill": "#1d4260",
+      "stroke": "#112838"
+    },
+    "paths": {
+      "visible": true,
+      "stroke": "#4a515a",
+      "dash": [
+        3,
+        2.4
+      ]
+    },
+    "rail": {
+      "visible": true,
+      "stroke": "#0f1215",
+      "fill": "#6b737c"
+    },
+    "roads": {
+      "visible": true,
+      "fill": "#9aa1a9",
+      "stroke": "#14171b"
+    },
+    "major": {
+      "visible": true,
+      "fill": "#d9dce0",
+      "stroke": "#0f1215"
+    },
+    "buildings": {
+      "visible": true,
+      "fill": "#3a4149",
+      "stroke": "#4c545d",
+      "shadow": "#050608",
+      "roofLight": "#c9d2dc",
+      "roofDark": "#000000",
+      "light": "nord-ouest",
+      "roofContrast": 0.5
+    }
+  },
+  "labels": {
+    "visible": true
+  },
+  "text": {
+    "halo": "#0e1013",
+    "chiefScale": 1.3,
+    "commune": {
+      "font": "Barlow Condensed",
+      "weight": 700,
+      "italic": false,
+      "caps": "upper",
+      "tracking": 0.08,
+      "color": "#f2f3f5"
+    },
+    "place": {
+      "font": "Barlow Condensed",
+      "weight": 600,
+      "italic": false,
+      "caps": "none",
+      "tracking": 0.03,
+      "color": "#b9c0c8"
+    },
+    "water": {
+      "font": "Barlow Condensed",
+      "weight": 600,
+      "italic": true,
+      "caps": "upper",
+      "tracking": 0.2,
+      "color": "#7fb3d9"
+    },
+    "marker": {
+      "font": "Barlow Condensed",
+      "weight": 700,
+      "color": "#ffffff"
+    },
+    "picto": {
+      "color": "#ffffff"
+    }
+  },
+  "quest": {
+    "Quête": "#ff4fa3",
+    "Habitation": "#f2b632",
+    "Commerce": "#6cc56e",
+    "Ferme": "#e08a4a",
+    "Monument": "#f2f3f5",
+    "Équipement": "#4aa8ff",
+    "Souvenir": "#ff7ac0",
+    "Point de vue": "#53d0d8",
+    "Autre": "#a98cff"
+  },
+  "select": {
+    "accent": "#ff4fa3"
+  }
+}
