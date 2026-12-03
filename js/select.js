@@ -3,8 +3,8 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { fontCSS } from './labels.js?v=20261203011908';
-import { alpha } from './color.js?v=20261203011908';
+import { fontCSS } from './labels.js?v=20261203012806';
+import { alpha } from './color.js?v=20261203012806';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -179,6 +179,13 @@ export class Selection {
     return Math.abs(a);
   }
 
+  // Tous les points (fiches) avec leur position, pour la détection d'arrivée
+  points() {
+    const out = [];
+    for (const [k, d] of Object.entries(this.fiches)) { const c = d ? this.locate(k, d) : null; if (c) out.push({ key: k, name: d.name, x: c.x, y: c.y }); }
+    return out;
+  }
+
   // Lieux pour la recherche
   places() {
     const out = [];
@@ -215,7 +222,7 @@ export class Selection {
       ctx.strokeStyle = alpha(accent, 0.35 * this.a); ctx.lineWidth = 7 * dpr / k; ctx.stroke(p);
       ctx.strokeStyle = alpha(accent, this.a); ctx.lineWidth = 2.2 * dpr / k; ctx.stroke(p);
     }
-    const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'));
+    const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'), S('qLabel'));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     return this.a !== target || pulsing || press;
   }
@@ -227,7 +234,7 @@ export class Selection {
   // ---------- Marqueurs de « quête » ----------
   // Taille constante à l'écran, visibles à tous les zooms, au-dessus de tout.
   // Hors champ : flèche au bord de l'écran dans la direction de la maison.
-  drawMarkers(ctx, v, dpr, T, now, qs = 12) {
+  drawMarkers(ctx, v, dpr, T, now, qs = 12, ql = 10.5) {
     const list = [];
     for (const [key, d] of Object.entries(this.fiches)) {
       const c = d ? this.locate(key, d) : null;
@@ -245,7 +252,7 @@ export class Selection {
     list.sort((a, b) => a[0].y - b[0].y);
     const curKey = this.cur && this.cur.key;
     for (const [c, d] of list) {
-      const isSel = c.key === curKey;
+      const isSel = c.key === curKey || c.key === this.here; // sélectionné, ou lieu où l'on se trouve
       const x = (c.x - v.cx) * v.s + v.W / 2, y = (c.y - v.cy) * v.s + v.H / 2;
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
@@ -258,8 +265,9 @@ export class Selection {
           ctx.beginPath(); ctx.arc(x, y - r - 6, r + t * 16, 0, 7); ctx.stroke();
         }
         this.pin(ctx, x, y, r, color, d, T);
-        if (d.name && (v.z >= 4 || isSel)) {
-          ctx.font = fontCSS(T.text.marker, Math.max(10, qs * 1.08)); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+        const fs = isSel ? Math.max(ql, 11) : ql;
+        if (d.name && fs >= 4) {
+          ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
           ctx.strokeStyle = alpha(T.text.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
           ctx.fillStyle = T.text.marker.color; ctx.fillText(d.name, x, y + 5);
@@ -278,7 +286,7 @@ export class Selection {
         this.hits.push({ x: ex, y: ey, key: c.key, edge: true });
       }
     }
-    return pulse || !!this.cur;
+    return pulse || !!this.cur || !!this.here;
   }
 
   // Anneau qui se remplit sous le doigt pendant l'appui long

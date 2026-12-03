@@ -36,6 +36,7 @@ export const PARAMS = [
   ['lWater', 'Cours d’eau — taille', 'Noms et repères', 6, 40, 0.5, ' px'],
   ['labelHalo', 'Halo des noms', 'Noms et repères', 0, 8, 0.25, ' px'],
   ['qSize', 'Marqueurs des fiches', 'Noms et repères', 0, 30, 0.5, ' px'],
+  ['qLabel', 'Noms des fiches — taille', 'Noms et repères', 0, 30, 0.5, ' px'],
 ];
 
 // v2 : valeurs absolues (l'ancien format à multiplicateurs n'est pas relu)

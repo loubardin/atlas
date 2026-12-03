@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203011908';
-import { LEVELS, PARAMS } from './scales.js?v=20261203011908';
+import { FONTS } from './fonts.js?v=20261203012806';
+import { LEVELS, PARAMS } from './scales.js?v=20261203012806';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -270,6 +270,14 @@ export class UI {
       const q = d.querySelector('select'); q.value = String(app.quality());
       q.onchange = () => app.setQuality(+q.value);
       box.append(d);
+      const r = document.createElement('div'); r.className = 'srow';
+      r.innerHTML = `<label>Rayon d’arrivée sur un lieu</label><output></output><input type="range" min="0" max="100" step="5" aria-label="Rayon d’arrivée">`;
+      const rg = r.querySelector('input'), o = r.querySelector('output');
+      let cur = 25; try { const v = localStorage.getItem('atlas.arrive'); if (v != null) cur = +v; } catch {}
+      const show = () => o.textContent = +rg.value ? rg.value + ' m' : 'désactivé';
+      rg.value = cur; show();
+      rg.oninput = () => { show(); try { localStorage.setItem('atlas.arrive', rg.value); } catch {} };
+      box.append(r);
       const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Valable pour tous les niveaux. Les réglages ci-dessous s’appliquent au niveau choisi.'; box.append(h);
     }
     let group = null, raf = 0;

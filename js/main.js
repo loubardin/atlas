@@ -1,13 +1,13 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203011908';
-import { Renderer, grainTile } from './render.js?v=20261203011908';
-import { Labels } from './labels.js?v=20261203011908';
-import { Themes } from './theme.js?v=20261203011908';
-import { UI } from './ui.js?v=20261203011908';
-import { Selection } from './select.js?v=20261203011908';
-import { Locator } from './locate.js?v=20261203011908';
-import { loadThemeFonts } from './fonts.js?v=20261203011908';
-import { Scales } from './scales.js?v=20261203011908';
+import { View } from './view.js?v=20261203012806';
+import { Renderer, grainTile } from './render.js?v=20261203012806';
+import { Labels } from './labels.js?v=20261203012806';
+import { Themes } from './theme.js?v=20261203012806';
+import { UI } from './ui.js?v=20261203012806';
+import { Selection } from './select.js?v=20261203012806';
+import { Locator } from './locate.js?v=20261203012806';
+import { loadThemeFonts } from './fonts.js?v=20261203012806';
+import { Scales } from './scales.js?v=20261203012806';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -15,7 +15,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203011908'; // estampillé par tools/bump.py
+const V = '20261203012806'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -183,7 +183,7 @@ const ui = new UI({
 view.onChange = () => { sel?.poke(); request(); };
 sel = new Selection({ geo, R, view, get ui() { return ui; }, request }, fichesPub);
 view.onTap = (x, y) => sel.tap(x, y);
-const loc = new Locator({ geo, view, request }, georef);
+const loc = new Locator({ geo, view, request, points: () => sel.points(), setHere: k => { sel.here = k; request(); } }, georef);
 stage.addEventListener('pointerdown', () => { loc.follow = false; });
 view.onLongPress = (x, y) => { const [wx, wy] = view.toWorld(x, y); sel.openPlace(wx, wy); };
 let rs = 0;

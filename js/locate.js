@@ -36,18 +36,33 @@ export class Locator {
   }
 
   update(p) {
-    const c = p.coords, [x, y] = this.toMap(c.longitude, c.latitude);
+    const c = p.coords;
+    let [x, y] = this.toMap(c.longitude, c.latitude);
     const first = !this.pos;
-    this.pos = { x, y, acc: c.accuracy, heading: c.heading, speed: c.speed, t: Date.now() };
+    // Arrivée sur un lieu : à moins du rayon réglé d'une fiche, on est « dans » le lieu.
+    // Marge de sortie (×1,5) pour ne pas clignoter quand le GPS hésite.
+    const radius = this.radius(), pts = radius > 0 ? (this.app.points?.() || []) : [];
+    let near = null, nd = Infinity;
+    for (const q of pts) { const d = Math.hypot(q.x - x, q.y - y); if (d < nd) { nd = d; near = q; } }
+    const keep = this.snap && near && near.key === this.snap.key && nd < radius * 1.5;
+    const snap = keep ? near : (near && nd < radius ? near : null);
+    if (snap && (!this.snap || this.snap.key !== snap.key)) this.toast(`Tu es ${snap.name ? 'à « ' + snap.name + ' »' : 'arrivé'}.`);
+    this.snap = snap;
+    this.app.setHere?.(snap ? snap.key : null);
+    const raw = [x, y];
+    if (snap) [x, y] = [snap.x, snap.y];
+    this.pos = { x, y, raw, snapped: !!snap, acc: c.accuracy, heading: c.heading, speed: c.speed, t: Date.now() };
     const [bx, by, bw, bh] = this.app.geo.meta.bounds;
     if (x < bx || y < by || x > bx + bw || y > by + bh) {
       const dx = Math.max(bx - x, 0, x - bx - bw), dy = Math.max(by - y, 0, y - by - bh);
       if (first) this.toast(`Tu es hors de la carte, à ${(Math.hypot(dx, dy) / 1000).toFixed(1).replace('.', ',')} km du bord.`);
       this.follow = false;
-    } else if (first) this.toast('');
+    } else if (first && !this.snap) this.toast('');
     if (this.follow) this.center(first);
     this.app.request();
   }
+
+  radius() { try { const v = localStorage.getItem('atlas.arrive'); return v == null ? 25 : +v; } catch { return 25; } }
 
   center(zoom) {
     const v = this.app.view;
@@ -77,7 +92,7 @@ export class Locator {
     if (x < -200 || y < -200 || x > v.W + 200 || y > v.H + 200) return false;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = Math.max(acc * v.s, 0);
-    if (r > 10) {
+    if (r > 10 && !this.pos.snapped) {
       ctx.fillStyle = 'rgba(255,255,255,0.18)'; ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
     }
