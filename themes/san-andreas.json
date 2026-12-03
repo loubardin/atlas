@@ -108,6 +108,9 @@
       "font": "Oswald",
       "weight": 700,
       "color": "#ffffff"
+    },
+    "picto": {
+      "color": "#ffffff"
     }
   }
 }

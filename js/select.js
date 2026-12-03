@@ -3,8 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { fontCSS } from './labels.js?v=20261203012936';
-import { alpha } from './color.js?v=20261203012936';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203013809';
+import { fontCSS } from './labels.js?v=20261203013809';
+import { alpha } from './color.js?v=20261203013809';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -117,7 +118,12 @@ export class Selection {
   // ---------- Fiche ----------
   buildSheet() {
     const $ = s => document.querySelector(s);
-    this.el = { title: $('#fTitle'), facts: $('#fFacts'), name: $('#fName'), cat: $('#fCat'), addr: $('#fAddr'), notes: $('#fNotes') };
+    this.el = { title: $('#fTitle'), facts: $('#fFacts'), name: $('#fName'), cat: $('#fCat'), addr: $('#fAddr'), notes: $('#fNotes'), icon: $('#fIcon'), grid: $('#fIcons') };
+    // Grille des pictogrammes (aucun = bulle avec initiale)
+    this.el.grid.innerHTML = `<button data-i="" class="none">Bulle</button>` + ICON_GROUPS.map(([g, list]) =>
+      `<h4>${g}</h4>` + list.map(([id, label]) => `<button data-i="${id}" title="${label}" aria-label="${label}">${iconSVG(id, 24)}</button>`).join('')).join('');
+    this.el.grid.onclick = e => { const b = e.target.closest('button'); if (!b) return; this.setIcon(b.dataset.i); this.el.grid.hidden = true; };
+    this.el.icon.onclick = () => { this.el.grid.hidden = !this.el.grid.hidden; };
     this.el.cat.innerHTML = '<option value="">—</option>' + CATS.map(c => `<option>${c}</option>`).join('');
     $('#fSave').onclick = () => this.commit(true);
     $('#fDel').onclick = () => {
@@ -151,19 +157,26 @@ export class Selection {
     }
     this.el.name.value = d.name || ''; this.el.cat.value = d.cat || '';
     this.el.addr.value = d.addr || ''; this.el.notes.value = d.notes || '';
+    this.setIcon(d.icon || ''); this.el.grid.hidden = true;
     document.querySelector('#fDel').hidden = !this.fiches[this.cur.key];
   }
 
   commit(closeAfter) {
     if (!this.cur) return;
     const k = this.cur.key;
-    const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim() };
+    const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim(), ...(this.icon ? { icon: this.icon } : {}) };
     if (!d.name && !d.cat && !d.addr && !d.notes) { delete this.fiches[k]; this.fiches[k] = null; }
     else this.fiches[k] = { ...d, ...(this.cur.i < 0 ? { x: +this.cur.x.toFixed(1), y: +this.cur.y.toFixed(1) } : {}), t: new Date().toISOString().slice(0, 10) };
     this.save();
     if (this.fiches[k] === null) delete this.fiches[k];
     this.app.request();
     if (closeAfter) this.close(); else this.fill();
+  }
+
+  setIcon(id) {
+    this.icon = id;
+    this.el.icon.innerHTML = id ? iconSVG(id, 22) + `<span>${ICONS.get(id).label}</span>` : '<span>Bulle avec initiale</span>';
+    this.el.grid.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.i === id));
   }
 
   // Surface au sol (formule du lacet) sur l'emprise réelle, trous déduits.
@@ -222,7 +235,8 @@ export class Selection {
       ctx.strokeStyle = alpha(accent, 0.35 * this.a); ctx.lineWidth = 7 * dpr / k; ctx.stroke(p);
       ctx.strokeStyle = alpha(accent, this.a); ctx.lineWidth = 2.2 * dpr / k; ctx.stroke(p);
     }
-    const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'), S('qLabel'));
+    this.haloPx = S('labelHalo');
+    const pulsing = this.drawMarkers(ctx, v, dpr, T, now, S('qSize'), S('qLabel'), S('qIcon'));
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     return this.a !== target || pulsing || press;
   }
@@ -234,7 +248,7 @@ export class Selection {
   // ---------- Marqueurs de « quête » ----------
   // Taille constante à l'écran, visibles à tous les zooms, au-dessus de tout.
   // Hors champ : flèche au bord de l'écran dans la direction de la maison.
-  drawMarkers(ctx, v, dpr, T, now, qs = 12, ql = 10.5) {
+  drawMarkers(ctx, v, dpr, T, now, qs = 12, ql = 10.5, qi = 22) {
     const list = [];
     for (const [key, d] of Object.entries(this.fiches)) {
       const c = d ? this.locate(key, d) : null;
@@ -257,7 +271,24 @@ export class Selection {
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
       if (qs < 1) continue;
-      if (on) {
+      if (on && d.icon && ICONS.has(d.icon)) {
+        // Pictogramme gravé à la place de la bulle, centré sur le lieu
+        const sz = isSel ? qi * 1.15 : qi;
+        if (pulse || isSel) {
+          const t = isSel ? (now % 1300) / 1300 : ph;
+          ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(x, y, sz * 0.62 + t * 14, 0, 7); ctx.stroke();
+        }
+        drawIcon(ctx, d.icon, x, y, sz, T.text.picto?.color || T.text.marker.color, T.text.halo, Math.max(1.5, this.haloPx || 3));
+        const fs = isSel ? Math.max(ql, 11) : ql;
+        if (d.name && fs >= 4) {
+          ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
+          ctx.strokeStyle = alpha(T.text.halo, 0.95); ctx.strokeText(d.name, x, y + sz / 2 + 3);
+          ctx.fillStyle = T.text.marker.color; ctx.fillText(d.name, x, y + sz / 2 + 3);
+        }
+        this.hits.push({ x, y, key: c.key });
+      } else if (on) {
         const r = isSel ? qs * 1.17 : qs;
         if (pulse || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
@@ -321,6 +352,7 @@ export class Selection {
     ctx.restore();
     ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,248,230,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r - 2.6, 0, 7); ctx.stroke();
+    if (d.icon && ICONS.has(d.icon)) { drawIcon(ctx, d.icon, x, y, r * 1.35, INK, color, 0); return; }
     const letter = initial(d.name || d.cat || '?');
     ctx.fillStyle = INK; ctx.font = fontCSS({ ...T.text.marker, italic: false, caps: 'none' }, size);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

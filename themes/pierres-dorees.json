@@ -108,6 +108,9 @@
       "font": "IM Fell English SC",
       "weight": 700,
       "color": "#2e2016"
+    },
+    "picto": {
+      "color": "#2e2016"
     }
   }
 }

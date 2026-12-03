@@ -37,6 +37,7 @@ export const PARAMS = [
   ['labelHalo', 'Halo des noms', 'Noms et repères', 0, 8, 0.25, ' px'],
   ['qSize', 'Marqueurs des fiches', 'Noms et repères', 0, 30, 0.5, ' px'],
   ['qLabel', 'Noms des fiches — taille', 'Noms et repères', 0, 30, 0.5, ' px'],
+  ['qIcon', 'Pictogrammes — taille', 'Noms et repères', 0, 60, 1, ' px'],
 ];
 
 // v2 : valeurs absolues (l'ancien format à multiplicateurs n'est pas relu)

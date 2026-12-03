@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203012936';
-import { LEVELS, PARAMS } from './scales.js?v=20261203012936';
+import { FONTS } from './fonts.js?v=20261203013809';
+import { LEVELS, PARAMS } from './scales.js?v=20261203013809';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -16,6 +16,7 @@ const STYLE = [
   ['Lieux-dits', FONT_FIELDS('place')],
   ['Cours d’eau', FONT_FIELDS('water')],
   ['Noms des fiches', FONT_FIELDS('marker', false)],
+  ['Pictogrammes', [['text.picto.color', 'Couleur du trait', 'color']]],
   ['Tous les noms', [['labels.visible', 'Afficher les noms', 'check'], ['text.halo', 'Couleur du halo', 'color']]],
   ['Papier', [['paper.color', 'Papier', 'color'], ['paper.table', 'Hors carte', 'color'], ['paper.frame', 'Cadre', 'color'],
     ['paper.mottle', 'Marbrure', 'range', [0, 0.4, 0.005]], ['paper.grain', 'Grain', 'range', [0, 0.4, 0.005]]]],
