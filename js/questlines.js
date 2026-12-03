@@ -4,6 +4,7 @@
 const KEY = 'atlas.questlines';
 // « Aller à » + nom, avec les contractions : le -> au, les -> aux
 const goTo = n => {
+  if (/^chez\s/i.test(n)) return 'Aller c' + n.slice(1);
   const m = n.match(/^(le|les)\s+(.*)$/i);
   return m ? `Aller ${m[1].toLowerCase() === 'le' ? 'au' : 'aux'} ${m[2]}` : `Aller à ${n}`;
 };
