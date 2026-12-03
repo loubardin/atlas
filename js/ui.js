@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203012806';
-import { LEVELS, PARAMS } from './scales.js?v=20261203012806';
+import { FONTS } from './fonts.js?v=20261203012936';
+import { LEVELS, PARAMS } from './scales.js?v=20261203012936';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -80,9 +80,22 @@ export class UI {
     btn('hide', 'Masquer les commandes', () => document.body.classList.add('bare'));
     $('#show').addEventListener('click', () => document.body.classList.remove('bare'));
     document.querySelectorAll('.sheet .x').forEach(b => { b.innerHTML = icon('close'); b.onclick = () => this.closeSheet(); });
+    this.bindPeek();
     this.buildSearch();
     this.buildStyle();
     this.buildScales();
+  }
+
+  // Mode aperçu : doigt posé sur un curseur -> le feuillet s'efface sauf ce curseur
+  bindPeek() {
+    const end = () => document.querySelectorAll('.sheet.peek').forEach(sh => { sh.classList.remove('peek'); sh.querySelectorAll('.active').forEach(r => r.classList.remove('active')); });
+    document.addEventListener('pointerdown', e => {
+      const r = e.target.closest?.('.sheet input[type=range]');
+      if (!r) return;
+      const row = r.closest('.srow, .row'), sh = r.closest('.sheet');
+      row?.classList.add('active'); sh.classList.add('peek');
+    }, true);
+    for (const t of ['pointerup', 'pointercancel']) document.addEventListener(t, end, true);
   }
 
   openSheet(id) {

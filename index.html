@@ -77,7 +77,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .row input[type=checkbox]{width:18px;height:18px;accent-color:#6e4b2c}
 .row select{font:15px var(--serif);padding:6px 8px;border-radius:6px;border:1px solid var(--edge);background:#fffaf0;color:var(--ink)}
 .hint{margin:10px 0 2px;font-style:italic;font-size:13px;opacity:.65}
-.sheet.compact{max-height:46vh;padding-top:10px}
+.sheet.compact{max-height:42vh;padding-top:10px}
 .sheet header small{font-style:italic;font-size:13px;opacity:.65}
 #lvls{display:flex;gap:4px;margin:0 0 6px}
 #lvls button{flex:1;font:15px var(--serif);padding:7px 0;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -90,7 +90,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .form label{display:flex;flex-direction:column;gap:4px;margin:8px 0;font-size:14px;opacity:.95}
 .form input,.form select,.form textarea{font:16px var(--serif);padding:8px 10px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);-webkit-user-select:text;user-select:text}
 .form textarea{resize:vertical}
-#fiche{max-height:56vh}
+#fiche{max-height:50vh}
 .actions button.primary{background:var(--ink);color:#f8f0dc;border-color:var(--ink)}
 #styleBody details{border-bottom:1px solid rgba(74,56,38,.15)}
 #styleBody summary{padding:11px 2px;font:400 15px var(--sc);letter-spacing:.08em;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
@@ -98,7 +98,12 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 #styleBody details[open] summary::after{transform:rotate(-90deg)}
 #styleBody details .row,#styleBody details .srow{padding-left:6px}
 .themebar select{width:100%;font:16px var(--serif);padding:9px 10px;border-radius:8px;border:1px solid var(--edge);background:#fffaf0;color:var(--ink);margin-bottom:4px}
-#style{max-height:78vh}
+#style{max-height:48vh}
+/* Aperçu : pendant qu'on tire un curseur, seul ce curseur reste visible */
+.sheet.peek{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sheet.peek *{visibility:hidden}
+.sheet.peek .active,.sheet.peek .active *{visibility:visible}
+.sheet.peek .active{background:rgba(248,240,220,.93);border-radius:12px;padding:8px 12px;box-shadow:0 2px 12px rgba(40,25,10,.3)}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -145,7 +150,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203012806';
+const VERSION = '20261203012936';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -157,6 +162,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203012806"></script>
+<script type="module" src="js/main.js?v=20261203012936"></script>
 </body>
 </html>

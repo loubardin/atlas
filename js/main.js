@@ -1,13 +1,13 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203012806';
-import { Renderer, grainTile } from './render.js?v=20261203012806';
-import { Labels } from './labels.js?v=20261203012806';
-import { Themes } from './theme.js?v=20261203012806';
-import { UI } from './ui.js?v=20261203012806';
-import { Selection } from './select.js?v=20261203012806';
-import { Locator } from './locate.js?v=20261203012806';
-import { loadThemeFonts } from './fonts.js?v=20261203012806';
-import { Scales } from './scales.js?v=20261203012806';
+import { View } from './view.js?v=20261203012936';
+import { Renderer, grainTile } from './render.js?v=20261203012936';
+import { Labels } from './labels.js?v=20261203012936';
+import { Themes } from './theme.js?v=20261203012936';
+import { UI } from './ui.js?v=20261203012936';
+import { Selection } from './select.js?v=20261203012936';
+import { Locator } from './locate.js?v=20261203012936';
+import { loadThemeFonts } from './fonts.js?v=20261203012936';
+import { Scales } from './scales.js?v=20261203012936';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -15,7 +15,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203012806'; // estampillé par tools/bump.py
+const V = '20261203012936'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -50,13 +50,14 @@ function size() {
 }
 
 // ---- Rendu progressif (jamais plus de ~10 ms par image) ----
-let job = null, cost = 0;
+// gen : version des réglages ; shown : version de l'image nette affichée
+let job = null, cost = 0, gen = 0, shown = 0;
 const kFit = () => view.fit * dpr;
 
 function startJob(target, v, done) {
   const g = target.getContext('2d', { alpha: false });
   const it = R.draw(g, v, kFit());
-  return { it, v, done, t0: performance.now(), work: 0 };
+  return { it, v, done, t0: performance.now(), work: 0, gen };
 }
 
 // Fait avancer un travail de rendu ; renvoie true quand il est terminé.
@@ -105,7 +106,9 @@ function frame() {
   if (ovJob) { pump(ovJob, overview ? 8 : 16); if (!overview) { paintLoading(); request(); return; } request(); }
 
   // Nouvelle image nette nécessaire ?
-  if (!same(baseView, v) && (!job || !view.busy && !same(job.v, v))) {
+  // Un rendu en cours va toujours à son terme quand seuls les réglages ont changé :
+  // l'aperçu suit le curseur pendant le geste.
+  if ((shown !== gen || !same(baseView, v)) && (!job || !view.busy && !same(job.v, v))) {
     // Doigts posés : aucun rendu, on déplace seulement la dernière image nette.
     if (!view.busy || (!view.pointers.size && cost < 6)) {
       job = startJob(scratch, v, j => {
@@ -113,6 +116,7 @@ function frame() {
         cost = j.work;
         const g = base.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(scratch, 0, 0);
         baseView = j.v; request();
+        shown = j.gen;
       });
     }
   }
@@ -170,9 +174,9 @@ const ui = new UI({
   get theme() { return T; },
   setQuality(q) { try { localStorage.setItem('atlas.quality', q); } catch {} size(); renderOverview(); },
   quality() { try { return +localStorage.getItem('atlas.quality') || 3; } catch { return 3; } },
-  rerender() { baseView = null; job = null; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); request(); },
+  rerender() { gen++; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); request(); },
   changed(full) {
-    if (full) { loadFonts(); labels.widths.clear(); R.setTheme(T); baseView = null; job = null; grain = null; renderOverview(); }
+    if (full) { loadFonts(); labels.widths.clear(); R.setTheme(T); gen++; grain = null; clearTimeout(ovT); ovT = setTimeout(renderOverview, 450); }
     request();
   },
   async switchTheme(id) { T = await themes.load(id); this.changed(true); },
