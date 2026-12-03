@@ -137,6 +137,16 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .qlstep .free{display:flex;align-items:center;gap:4px;font-size:13px;flex-direction:row!important;margin:0!important}
 .qlstep button{flex:none;width:30px;height:32px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);padding:0;font:14px sans-serif}
 #quetes{max-height:60vh}
+.qldep{display:flex;flex-direction:column;gap:4px;margin:8px 0 2px;font-size:14px}
+.qldep select{font:15px var(--serif);padding:8px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qlcreator{display:flex!important;flex-direction:row!important;align-items:flex-start;gap:10px;padding:10px;margin:0 0 6px;border:1px solid var(--edge);border-radius:10px;background:rgba(255,250,240,.6)}
+.qlcreator input{width:22px;height:22px;margin-top:2px;accent-color:#6e4b2c}
+.qlcreator span{display:flex;flex-direction:column}.qlcreator small{opacity:.65;font-size:12.5px}
+.qldet{margin:2px 0 8px}.qldet summary{font-size:14px;padding:6px 2px;cursor:pointer;opacity:.85}
+.qlrev{margin:-2px 0 10px 26px}
+.qlpick{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;padding:4px 0 4px 4px}
+.qlpick label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0!important;font-size:15px}
+.qlpick input{width:18px;height:18px;accent-color:#6e4b2c}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -203,7 +213,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203021902';
+const VERSION = '20261203022321';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -215,6 +225,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203021902"></script>
+<script type="module" src="js/main.js?v=20261203022321"></script>
 </body>
 </html>

@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203021902';
-import { fontCSS } from './labels.js?v=20261203021902';
-import { alpha } from './color.js?v=20261203021902';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203022321';
+import { fontCSS } from './labels.js?v=20261203022321';
+import { alpha } from './color.js?v=20261203022321';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -72,7 +72,7 @@ export class Selection {
     const m = this.markerAt(x, y);
     if (m) return this.openQuest(m.key);
     const i = this.hitBuilding(x, y);
-    if (i >= 0 && this.fiches[this.key(this.B[i])]) return this.openQuest(this.key(this.B[i]));
+    if (i >= 0 && this.fiches[this.key(this.B[i])] && this.shown(this.key(this.B[i]))) return this.openQuest(this.key(this.B[i]));
     if (this.cur) this.close();
   }
 
@@ -216,12 +216,17 @@ export class Selection {
   }
   syncDraft() { this.el.quests.querySelectorAll('.qedit input').forEach((inp, n) => { if (this.draft[n]) this.draft[n].t = inp.value; }); }
 
+  // Visible pour le joueur ? (sans module de quêtes : tout est visible)
+  shown(key) { return !this.ql || this.ql.creator || this.ql.isVisible(key); }
+
   // ---------- État des missions ----------
   quests(d) { return Array.isArray(d?.quests) ? d.quests : []; }
   complete(d) { return this.quests(d).every(q => q.done); }   // sans objectif : considéré comme terminé
   locked(key, depth = 0) {
     const d = this.fiches[key];
-    if (!d || !d.after || depth > 20) return false;
+    if (!d || depth > 20) return false;
+    if (d.afterLine && this.ql && this.ql.lines[d.afterLine] && !this.ql.lineDone(d.afterLine)) return true; // quête précédente pas finie
+    if (!d.after) return false;
     const p = this.fiches[d.after];
     if (!p) return false;
     return !this.complete(p) || this.locked(d.after, depth + 1);
@@ -302,9 +307,16 @@ export class Selection {
   check(k, n, value) {
     const d = this.fiches[k];
     const before = new Set(Object.keys(this.fiches).filter(x => this.locked(x)));
+    const L = this.ql ? Object.values(this.ql.lines) : [];
+    const doneBefore = new Set(L.filter(l => this.ql.lineDone(l.id)).map(l => l.id));
     d.quests[n].done = value;
     this.save();
-    if (value && this.complete(d)) {
+    const finished = L.filter(l => !doneBefore.has(l.id) && this.ql.lineDone(l.id));
+    if (value && finished.length) {
+      const opened = L.filter(l => finished.some(f => f.id === l.after)).map(l => l.name);
+      this.app.ui.toast(`Quête « ${finished.map(f => f.name).join(' », « ')} » terminée` + (opened.length ? ` — nouvelle${opened.length > 1 ? 's' : ''} quête${opened.length > 1 ? 's' : ''} : « ${opened.join(' », « ')} »` : ''), 7000);
+      this.poke();
+    } else if (value && this.complete(d)) {
       const unlocked = [...before].filter(x => !this.locked(x)).map(x => this.fiches[x]?.name).filter(Boolean);
       this.app.ui.toast(`Mission accomplie : « ${d.name} »` + (unlocked.length ? ` — nouvelle mission : « ${unlocked.join(' », « ')} »` : ''));
       this.poke();
@@ -334,7 +346,7 @@ export class Selection {
   // Tous les points (fiches) avec leur position, pour la détection d'arrivée
   points() {
     const out = [];
-    for (const [k, d] of Object.entries(this.fiches)) { const c = d ? this.locate(k, d) : null; if (c && !this.locked(k)) out.push({ key: k, name: d.name, x: c.x, y: c.y, goal: this.current(d)?.t }); }
+    for (const [k, d] of Object.entries(this.fiches)) { const c = d ? this.locate(k, d) : null; if (c && !this.locked(k) && this.shown(k)) out.push({ key: k, name: d.name, x: c.x, y: c.y, goal: this.current(d)?.t }); }
     return out;
   }
 
@@ -342,7 +354,7 @@ export class Selection {
   places() {
     const out = [];
     for (const [k, d] of Object.entries(this.fiches)) {
-      const c = d && d.name ? this.locate(k, d) : null;
+      const c = d && d.name && this.shown(k) ? this.locate(k, d) : null;
       if (!c) continue;
       out.push({ name: d.name, kind: d.cat ? d.cat.toLowerCase() : (c.i < 0 ? 'lieu' : 'fiche'), x: c.x, y: c.y, open: () => this.openKey(k) });
     }
@@ -389,9 +401,14 @@ export class Selection {
   // Hors champ : flèche au bord de l'écran dans la direction de la maison.
   drawMarkers(ctx, v, dpr, T, now, qs = 12, ql = 10.5, qi = 22) {
     const list = [];
+    const vis = this.ql && !this.ql.creator ? this.ql.visibleKeys() : null, creator = this.ql?.creator;
+    const visSet = creator ? this.ql.visibleKeys() : vis;
     for (const [key, d] of Object.entries(this.fiches)) {
       const c = d ? this.locate(key, d) : null;
-      if (c) list.push([c, d]);
+      if (!c) continue;
+      if (vis && !vis.has(key) && key !== this.cur?.key) continue;    // masqué pour le joueur
+      c.hidden = visSet && !visSet.has(key);                          // créateur : masqué = transparent
+      list.push([c, d]);
     }
     // lieu en cours de création (pas encore enregistré)
     if (this.cur && this.cur.i < 0 && !this.fiches[this.cur.key]) list.push([this.cur, { name: '', cat: '' }]);
@@ -413,8 +430,8 @@ export class Selection {
       // État de la mission : seules les missions actives pulsent et ont une flèche de bord
       const st = this.fiches[c.key] ? this.status(c.key) : 'plain';
       const live = st === 'active' && pulse;
-      if (!on && st !== 'active' && !isSel) continue;
-      ctx.globalAlpha = st === 'locked' && !isSel ? 0.35 : 1;
+      if (!on && (st !== 'active' || c.hidden) && !isSel) continue;
+      ctx.globalAlpha = (c.hidden || st === 'locked') && !isSel ? 0.3 : 1;
       if (on && d.icon && ICONS.has(d.icon)) {
         // Pictogramme gravé à la place de la bulle, centré sur le lieu
         const sz = isSel ? qi * 1.15 : qi;
