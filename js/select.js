@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203014821';
-import { fontCSS } from './labels.js?v=20261203014821';
-import { alpha } from './color.js?v=20261203014821';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203015155';
+import { fontCSS } from './labels.js?v=20261203015155';
+import { alpha } from './color.js?v=20261203015155';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É

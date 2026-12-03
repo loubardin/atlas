@@ -2,7 +2,7 @@
 // collisions résolues par priorité avec fondu.
 //  - forme (police, graisse, italique, capitales, espacement, couleur) : thème, section « text »
 //  - taille et opacité par niveau de zoom : éditeur de zoom (lCommune / lCommuneA, etc.)
-import { alpha } from './color.js?v=20261203014821';
+import { alpha } from './color.js?v=20261203015155';
 
 export const fontCSS = (f, size) =>
   `${f.italic ? 'italic ' : ''}${f.caps === 'small' ? 'small-caps ' : ''}${f.weight || 400} ${size.toFixed(1)}px "${f.font}", Georgia, serif`;
