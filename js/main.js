@@ -1,14 +1,15 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203023636';
-import { Renderer, grainTile } from './render.js?v=20261203023636';
-import { Labels } from './labels.js?v=20261203023636';
-import { Themes } from './theme.js?v=20261203023636';
-import { UI } from './ui.js?v=20261203023636';
-import { Selection } from './select.js?v=20261203023636';
-import { Locator } from './locate.js?v=20261203023636';
-import { loadThemeFonts } from './fonts.js?v=20261203023636';
-import { QuestLines } from './questlines.js?v=20261203023636';
-import { Scales } from './scales.js?v=20261203023636';
+import { View } from './view.js?v=20261203024544';
+import { Renderer, grainTile } from './render.js?v=20261203024544';
+import { Labels } from './labels.js?v=20261203024544';
+import { Themes } from './theme.js?v=20261203024544';
+import { UI } from './ui.js?v=20261203024544';
+import { Selection } from './select.js?v=20261203024544';
+import { Locator } from './locate.js?v=20261203024544';
+import { loadThemeFonts } from './fonts.js?v=20261203024544';
+import { QuestLines } from './questlines.js?v=20261203024544';
+import { Router, fmtDist } from './route.js?v=20261203024544';
+import { Scales } from './scales.js?v=20261203024544';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }, { id: 'gta-vi', name: 'GTA VI · Vice City' }, { id: 'gta-vi-carte', name: 'GTA VI · carte du jeu' }];
 
@@ -16,7 +17,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203023636'; // estampillé par tools/bump.py
+const V = '20261203024544'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -138,7 +139,17 @@ function frame() {
     ctx.fillRect(0, 0, W, H);
     ctx.globalAlpha = 1;
   }
+  // Itinéraire GPS rose : de ta position à l'objectif principal
+  if (router && locRef?.pos && routeOn()) {
+    const [bx, by, bw, bh] = geo.meta.bounds, p = locRef.pos;
+    const inside = p.x > bx && p.y > by && p.x < bx + bw && p.y < by + bh;
+    const m = inside ? sel.currentMission(p) : null;
+    const mc = m ? sel.locate(m.key, sel.fiches[m.key]) : null;
+    router.update(inside ? p : null, mc && Math.hypot(mc.x - p.x, mc.y - p.y) > 15 ? mc : null);
+  } else if (router) router.update(null, null);
+  const routing = router ? router.draw(ctx, view.state(), dpr) : false;
   labelsBusy = labels.draw(ctx, view.state(), dpr, T, scales.reader(view.z));
+  if (routing) labelsBusy = true;
   if (sel.draw(ctx, view.state(), dpr, T, scales.reader(view.z))) labelsBusy = true;
   if (loc.draw(ctx, view.state(), dpr)) labelsBusy = true;
   ui.update(view.state());
@@ -168,7 +179,9 @@ function readHash() {
 }
 
 // ---- Interface ----
-let sel = null, ql = null;
+let sel = null, ql = null, locRef = null;
+const router = new Router(geo);
+const routeOn = () => { try { return localStorage.getItem('atlas.route') !== '0'; } catch { return true; } };
 const ui = new UI({
   view, themes, scales,
   extraPlaces: () => sel ? sel.places() : [],
@@ -188,12 +201,13 @@ const ui = new UI({
 });
 
 view.onChange = () => { sel?.poke(); request(); };
-sel = new Selection({ geo, R, view, get ui() { return ui; }, get theme() { return T; }, request }, fichesPub);
+sel = new Selection({ geo, R, view, get ui() { return ui; }, get theme() { return T; }, request, playerPos: () => locRef?.pos, routeLen: () => router.path?.len }, fichesPub);
 view.onTap = (x, y) => sel.tap(x, y);
 ql = new QuestLines({ get sel() { return sel; }, get ui() { return ui; }, request });
 sel.ql = ql;
 const loc = new Locator({ geo, view, request, points: () => sel.points(), setHere: k => { sel.here = k; if (sel.cur?.key === k) sel.renderQuest(); request(); },
   onArrive: k => { if (!document.querySelector('.sheet.open')) sel.openQuest(k); } }, georef);
+locRef = loc;
 stage.addEventListener('pointerdown', () => { loc.follow = false; });
 view.onLongPress = (x, y) => sel.longPress(x, y);
 let rs = 0;

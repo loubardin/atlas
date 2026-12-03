@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203023636';
-import { fontCSS } from './labels.js?v=20261203023636';
-import { alpha } from './color.js?v=20261203023636';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203024544';
+import { fontCSS } from './labels.js?v=20261203024544';
+import { alpha } from './color.js?v=20261203024544';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -15,6 +15,7 @@ const initial = n => {
   const c = [...(s || n.trim())].find(ch => /\p{L}|\p{N}/u.test(ch));
   return c ? c.toLocaleUpperCase('fr') : '?';
 };
+const PINK = '#ff2d8f'; // objectif principal
 const INK = '#1d140c'; // encre des médaillons, identique dans tous les thèmes
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];
 // Comparaison de réponses : sans accents, casse, ponctuation ni espaces superflus
@@ -491,6 +492,7 @@ export class Selection {
     if (this.cur && this.cur.i < 0 && !this.fiches[this.cur.key]) list.push([this.cur, { name: '', cat: '' }]);
     this.hits = [];
     if (!list.length) return false;
+    const mainKey = this.currentMission(this.app.playerPos?.() || null)?.key;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const M = 22, inset = { l: M, t: M + 70, r: v.W - M - 56, b: v.H - M - 30 };
     const pulse = now < (this.pulseUntil || 0);
@@ -501,47 +503,55 @@ export class Selection {
     for (const [c, d] of list) {
       const isSel = c.key === curKey || c.key === this.here; // sélectionné, ou lieu où l'on se trouve
       const x = (c.x - v.cx) * v.s + v.W / 2, y = (c.y - v.cy) * v.s + v.H / 2;
-      const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
+      const main = c.key === mainKey;
+      const color = main ? PINK : (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
       if (qs < 1) continue;
       // État de la mission : seules les missions actives pulsent et ont une flèche de bord
       const st = this.fiches[c.key] ? this.status(c.key) : 'plain';
-      const live = st === 'active' && pulse;
-      if (!on && (st !== 'active' || c.hidden) && !isSel) continue;
+      const live = main || (st === 'active' && pulse);
+      if (!on && (st !== 'active' || c.hidden) && !isSel && !main) continue;
       ctx.globalAlpha = (c.hidden || st === 'locked') && !isSel ? 0.3 : 1;
       if (on && d.icon && ICONS.has(d.icon)) {
         // Pictogramme gravé à la place de la bulle, centré sur le lieu
-        const sz = isSel ? qi * 1.15 : qi;
+        const sz = (isSel ? qi * 1.15 : qi) * (main ? 1.25 : 1);
         if (live || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(x, y, sz * 0.62 + t * 14, 0, 7); ctx.stroke();
         }
-        drawIcon(ctx, d.icon, x, y, sz, T.text.picto?.color || T.text.marker.color, T.text.halo, Math.max(1.5, this.haloPx || 3));
+        if (main) {
+          ctx.save(); ctx.shadowColor = 'rgba(255,45,143,.6)'; ctx.shadowBlur = 12;
+          ctx.fillStyle = PINK; ctx.beginPath(); ctx.arc(x, y, sz * 0.72, 0, 7); ctx.fill(); ctx.restore();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, sz * 0.72, 0, 7); ctx.stroke();
+          drawIcon(ctx, d.icon, x, y, sz * 0.85, '#ffffff', PINK, 0);
+          this.tag(ctx, x, y - sz * 0.72 - 6);
+        } else drawIcon(ctx, d.icon, x, y, sz, T.text.picto?.color || T.text.marker.color, T.text.halo, Math.max(1.5, this.haloPx || 3));
         if (st === 'done') this.badge(ctx, x + sz * 0.45, y - sz * 0.45);
-        const fs = isSel ? Math.max(ql, 11) : ql;
+        const fs = isSel || main ? Math.max(ql, main ? 12.5 : 11) : ql;
         if (d.name && fs >= 4) {
           ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
           ctx.strokeStyle = alpha(T.text.halo, 0.95); ctx.strokeText(d.name, x, y + sz / 2 + 3);
-          ctx.fillStyle = T.text.marker.color; ctx.fillText(d.name, x, y + sz / 2 + 3);
+          ctx.fillStyle = main ? PINK : T.text.marker.color; ctx.fillText(d.name, x, y + sz / 2 + 3);
         }
         this.hits.push({ x, y, key: c.key });
       } else if (on) {
-        const r = isSel ? qs * 1.17 : qs;
+        const r = (isSel ? qs * 1.17 : qs) * (main ? 1.25 : 1);
         if (live || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.arc(x, y - r - 6, r + t * 16, 0, 7); ctx.stroke();
         }
         this.pin(ctx, x, y, r, color, d, T);
+        if (main) this.tag(ctx, x, y - r * 2 - 10);
         if (st === 'done') this.badge(ctx, x + r * 0.8, y - r * 1.9 - 6);
-        const fs = isSel ? Math.max(ql, 11) : ql;
+        const fs = isSel || main ? Math.max(ql, main ? 12.5 : 11) : ql;
         if (d.name && fs >= 4) {
           ctx.font = fontCSS(T.text.marker, fs); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
           ctx.strokeStyle = alpha(T.text.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
-          ctx.fillStyle = T.text.marker.color; ctx.fillText(d.name, x, y + 5);
+          ctx.fillStyle = main ? PINK : T.text.marker.color; ctx.fillText(d.name, x, y + 5);
         }
         this.hits.push({ x, y: y - r - 6, key: c.key });
       } else {
@@ -549,19 +559,37 @@ export class Selection {
         const cx = (inset.l + inset.r) / 2, cy = (inset.t + inset.b) / 2, dx = x - cx, dy = y - cy;
         const k = Math.min(dx ? ((dx > 0 ? inset.r : inset.l) - cx) / dx : Infinity, dy ? ((dy > 0 ? inset.b : inset.t) - cy) / dy : Infinity);
         const ex = cx + dx * k, ey = cy + dy * k, ang = Math.atan2(dy, dx);
-        ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang);
-        ctx.fillStyle = color; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+        const k2 = main ? 1.45 : 1;
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang); ctx.scale(k2, k2);
+        ctx.fillStyle = color; ctx.strokeStyle = main ? '#ffffff' : INK; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
-        this.disc(ctx, ex, ey, qs * 0.75, color, d, T, qs * 0.9);
+        this.disc(ctx, ex, ey, qs * 0.75 * k2, color, d, T, qs * 0.9 * k2);
+        if (main) {
+          // distance depuis le joueur (ou le centre de l'écran sans GPS)
+          const me = this.app.playerPos?.(), ox = me ? me.x : v.cx, oy = me ? me.y : v.cy;
+          const dist = (me && this.app.routeLen?.()) || Math.hypot(c.x - ox, c.y - oy);
+          const txt = dist >= 1000 ? (dist / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(dist / 10) * 10 + ' m';
+          ctx.font = '700 12px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.strokeText(txt, ex, ey + qs * 1.15);
+          ctx.fillStyle = PINK; ctx.fillText(txt, ex, ey + qs * 1.15);
+        }
         this.hits.push({ x: ex, y: ey, key: c.key, edge: true });
       }
     }
     ctx.globalAlpha = 1;
-    return pulse || !!this.cur || !!this.here;
+    return pulse || !!this.cur || !!this.here || !!mainKey;
   }
 
-  // Coche verte : mission accomplie
+  // Étiquette « OBJECTIF » au-dessus du repère principal
+  tag(ctx, x, y) {
+    ctx.font = '800 10px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    const w = ctx.measureText('OBJECTIF').width + 12;
+    ctx.fillStyle = PINK; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 15, w, 15, 4) : ctx.rect(x - w / 2, y - 15, w, 15); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.fillText('OBJECTIF', x, y - 2);
+  }
+
+    // Coche verte : mission accomplie
   badge(ctx, x, y) {
     ctx.fillStyle = '#3fae5a'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
     ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fill(); ctx.stroke();

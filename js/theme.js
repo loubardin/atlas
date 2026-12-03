@@ -1,7 +1,7 @@
 // Thèmes : fichiers JSON du dépôt (themes/*.json) + retouches de l'utilisateur,
 // et thèmes personnels créés dans l'app (dupliqués ou importés), mémorisés
 // dans le navigateur.
-const V = '20261203023636'; // estampillé par tools/bump.py
+const V = '20261203024544'; // estampillé par tools/bump.py
 const KEY = id => 'atlas.theme.' + id;
 const CUSTOM = 'atlas.customThemes';
 

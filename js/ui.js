@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203023636';
-import { LEVELS, PARAMS } from './scales.js?v=20261203023636';
+import { FONTS } from './fonts.js?v=20261203024544';
+import { LEVELS, PARAMS } from './scales.js?v=20261203024544';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -301,6 +301,11 @@ export class UI {
       rg.value = cur; show();
       rg.oninput = () => { show(); try { localStorage.setItem('atlas.arrive', rg.value); } catch {} };
       box.append(r);
+      const rt = document.createElement('div'); rt.className = 'row';
+      rt.innerHTML = `<label class="grow"><input type="checkbox">Itinéraire GPS rose vers l’objectif</label>`;
+      const rc = rt.querySelector('input'); try { rc.checked = localStorage.getItem('atlas.route') !== '0'; } catch { rc.checked = true; }
+      rc.onchange = () => { try { localStorage.setItem('atlas.route', rc.checked ? '1' : '0'); } catch {} app.rerender(); };
+      box.append(rt);
       const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Valable pour tous les niveaux. Les réglages ci-dessous s’appliquent au niveau choisi.'; box.append(h);
     }
     let group = null, raf = 0;
