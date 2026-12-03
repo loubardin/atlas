@@ -25,3 +25,16 @@ Le bouton « Exporter le thème » du panneau produit un fichier de thème compl
 Ne modifient aucune géométrie : variation de ton des parcelles, rangs de vigne orientés selon le plus long côté de la parcelle, frondaisons (motif), lignes de rivage, ombres portées, pans de toiture dessinés dans le rectangle orienté de chaque emprise puis découpés par l’emprise réelle (croupes si trapu, deux pans si allongé). Calage GPS : `data/georef.json`, calculé par `tools/georef.py` (GitHub Action « Calage géographique ») en superposant les emprises OSM aux bâtiments de la carte — 17 079 paires, erreur moyenne 4 cm ; 1 unité = 0,9994 m.
 
 Données © contributeurs OpenStreetMap — ODbL.
+
+## Modifier le graphisme sans toucher au code
+
+Deux éditeurs dans l'app, sans valeur cachée : ce qu'on règle est ce qu'on voit.
+
+| Éditeur | Bouton | Contenu | Portée |
+|---|---|---|---|
+| **Personnaliser** (style) | pinceau | couleurs de toutes les couches, polices des noms (police, graisse, italique, capitales, espacement, couleur), papier, tirets, rangs de vigne, couleurs des marqueurs | par thème |
+| **Réglages par zoom** | curseurs | épaisseurs en px à l'écran, tailles et opacités des noms en px, bâtiments (contour, ombre, arrondi, fusion, toitures), végétation, rivages | 6 niveaux (×1 → ×32), interpolés |
+
+- **Nouveau thème** crée une copie personnelle du thème affiché ; elle peut être renommée, supprimée, exportée.
+- **Exporter / Importer** existe pour les thèmes, les réglages par zoom et les fiches : c'est la sauvegarde, et le moyen de passer d'un appareil à l'autre.
+- Pour publier un réglage pour tout le monde : déposer le fichier exporté dans `themes/` (thème, et l'ajouter à `THEMES` dans `js/main.js`) ou remplacer `config/echelles.json` (réglages par zoom).

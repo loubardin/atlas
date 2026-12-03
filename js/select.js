@@ -3,9 +3,11 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { alpha } from './color.js?v=20261203005753';
+import { fontCSS } from './labels.js?v=20261203011736';
+import { alpha } from './color.js?v=20261203011736';
 
 const KEY = 'atlas.fiches';
+const INK = '#1d140c'; // encre des médaillons, identique dans tous les thèmes
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];
 const fmt = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -119,6 +121,11 @@ export class Selection {
       if (place) this.close(); else this.fill();
       this.app.request();
     };
+    $('#fImport').onclick = () => this.app.ui.pickFile(obj => {
+      let n = 0;
+      for (const [k, d] of Object.entries(obj || {})) if (d && typeof d === 'object' && (k.startsWith('p:') || this.byKey.has(k))) { this.fiches[k] = d; n++; }
+      this.save(); this.app.request(); alert(n + ' fiche(s) importée(s).');
+    });
     $('#fExport').onclick = () => this.app.ui.download(new Blob([JSON.stringify(this.fiches, null, 1)], { type: 'application/json' }), 'fiches.json');
     // Fermer la fiche désélectionne le bâtiment
     document.querySelector('#fiche .x').addEventListener('click', () => { this.sel = -1; this.cur = null; this.app.request(); });
@@ -186,7 +193,7 @@ export class Selection {
     if (this.sel >= 0) this.shown = this.sel;
     const k = v.s * dpr, W = v.W * dpr, H = v.H * dpr;
     const world = () => ctx.setTransform(k, 0, 0, k, W / 2 - v.cx * k, H / 2 - v.cy * k);
-    const accent = T.select?.accent || '#e0a21b', ink = T.labels.ink;
+    const accent = T.select?.accent || '#e0a21b';
 
     // Mise en valeur : voile sur le reste de la carte, liseré doré
     if (this.a > 0 && this.shown >= 0) {
@@ -213,7 +220,7 @@ export class Selection {
   // ---------- Marqueurs de « quête » ----------
   // Taille constante à l'écran, visibles à tous les zooms, au-dessus de tout.
   // Hors champ : flèche au bord de l'écran dans la direction de la maison.
-  drawMarkers(ctx, v, dpr, T, now, qs = 1) {
+  drawMarkers(ctx, v, dpr, T, now, qs = 12) {
     const list = [];
     for (const [key, d] of Object.entries(this.fiches)) {
       const c = d ? this.locate(key, d) : null;
@@ -235,9 +242,9 @@ export class Selection {
       const x = (c.x - v.cx) * v.s + v.W / 2, y = (c.y - v.cy) * v.s + v.H / 2;
       const color = (T.quest?.[d.cat] || T.quest?.default || QUEST[d.cat] || QUEST.default);
       const on = x > 0 && x < v.W && y > 0 && y < v.H;
-      if (qs < 0.05) continue;
+      if (qs < 1) continue;
       if (on) {
-        const r = (isSel ? 14 : 12) * qs;
+        const r = isSel ? qs * 1.17 : qs;
         if (pulse || isSel) {
           const t = isSel ? (now % 1300) / 1300 : ph;
           ctx.strokeStyle = alpha(color, 0.75 * (1 - t)); ctx.lineWidth = 2.5;
@@ -245,10 +252,10 @@ export class Selection {
         }
         this.pin(ctx, x, y, r, color, d, T);
         if (d.name && (v.z >= 4 || isSel)) {
-          ctx.font = `600 13px ${T.fonts.sc}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+          ctx.font = fontCSS(T.text.marker, Math.max(10, qs * 1.08)); ctx.textAlign = 'center'; ctx.textBaseline = 'top';
           ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
-          ctx.strokeStyle = alpha(T.labels.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
-          ctx.fillStyle = T.labels.ink; ctx.fillText(d.name, x, y + 5);
+          ctx.strokeStyle = alpha(T.text.halo, 0.95); ctx.strokeText(d.name, x, y + 5);
+          ctx.fillStyle = T.text.marker.color; ctx.fillText(d.name, x, y + 5);
         }
         this.hits.push({ x, y: y - r - 6, key: c.key });
       } else {
@@ -257,10 +264,10 @@ export class Selection {
         const k = Math.min(dx ? ((dx > 0 ? inset.r : inset.l) - cx) / dx : Infinity, dy ? ((dy > 0 ? inset.b : inset.t) - cy) / dy : Infinity);
         const ex = cx + dx * k, ey = cy + dy * k, ang = Math.atan2(dy, dx);
         ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang);
-        ctx.fillStyle = color; ctx.strokeStyle = T.labels.ink; ctx.lineWidth = 1.5;
+        ctx.fillStyle = color; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.moveTo(15, 0); ctx.lineTo(6, -6); ctx.lineTo(6, 6); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
-        this.disc(ctx, ex, ey, 9, color, d, T, 11);
+        this.disc(ctx, ex, ey, qs * 0.75, color, d, T, qs * 0.9);
         this.hits.push({ x: ex, y: ey, key: c.key, edge: true });
       }
     }
@@ -287,9 +294,9 @@ export class Selection {
     const cy = y - r - 6;
     ctx.fillStyle = 'rgba(0,0,0,0.28)';
     ctx.beginPath(); ctx.ellipse(x, y + 1, 5, 2, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = T.labels.ink;
+    ctx.fillStyle = INK;
     ctx.beginPath(); ctx.moveTo(x - 5, cy + r - 2); ctx.lineTo(x, y); ctx.lineTo(x + 5, cy + r - 2); ctx.closePath(); ctx.fill();
-    this.disc(ctx, x, cy, r, color, d, T, 14);
+    this.disc(ctx, x, cy, r, color, d, T, r * 1.15);
   }
 
   disc(ctx, x, y, r, color, d, T, size) {
@@ -297,10 +304,10 @@ export class Selection {
     ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 5; ctx.shadowOffsetY = 1.5;
     ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
     ctx.restore();
-    ctx.strokeStyle = T.labels.ink; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,248,230,0.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, r - 2.6, 0, 7); ctx.stroke();
     const letter = (d.name || d.cat || '?').trim().charAt(0).toUpperCase() || '?';
-    ctx.fillStyle = '#20160e'; ctx.font = `700 ${size}px ${T.fonts.sc}`;
+    ctx.fillStyle = INK; ctx.font = fontCSS({ ...T.text.marker, italic: false, caps: 'none' }, size);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(letter, x, y + 1);
   }

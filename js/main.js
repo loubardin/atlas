@@ -1,12 +1,13 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203005753';
-import { Renderer, grainTile } from './render.js?v=20261203005753';
-import { Labels } from './labels.js?v=20261203005753';
-import { Themes } from './theme.js?v=20261203005753';
-import { UI } from './ui.js?v=20261203005753';
-import { Selection } from './select.js?v=20261203005753';
-import { Locator } from './locate.js?v=20261203005753';
-import { Scales } from './scales.js?v=20261203005753';
+import { View } from './view.js?v=20261203011736';
+import { Renderer, grainTile } from './render.js?v=20261203011736';
+import { Labels } from './labels.js?v=20261203011736';
+import { Themes } from './theme.js?v=20261203011736';
+import { UI } from './ui.js?v=20261203011736';
+import { Selection } from './select.js?v=20261203011736';
+import { Locator } from './locate.js?v=20261203011736';
+import { loadThemeFonts } from './fonts.js?v=20261203011736';
+import { Scales } from './scales.js?v=20261203011736';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }];
 
@@ -14,7 +15,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203005753'; // estampillé par tools/bump.py
+const V = '20261203011736'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -125,7 +126,7 @@ function frame() {
   blit(overview, { cx: bx + bw / 2, cy: by + bh / 2, k: ovK }, v, overview.width, overview.height);
   if (baseView) blit(base, baseView, v, W, H);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const grainA = T.paper.grain * scales.at('paperTex', view.z);
+  const grainA = T.paper.grain;
   if (grainA > 0) {
     ctx.globalAlpha = Math.min(1, grainA);
     ctx.fillStyle = grain ??= ctx.createPattern(grainTile(), 'repeat');
@@ -165,7 +166,7 @@ let sel = null;
 const ui = new UI({
   view, themes, scales,
   extraPlaces: () => sel ? sel.places() : [],
-  locate: () => loc.press(), THEMES, labels: lab.labels, geo, ann,
+  locate: () => loc.press(), labels: lab.labels, geo, ann,
   get theme() { return T; },
   setQuality(q) { try { localStorage.setItem('atlas.quality', q); } catch {} size(); renderOverview(); },
   quality() { try { return +localStorage.getItem('atlas.quality') || 3; } catch { return 3; } },
@@ -175,6 +176,7 @@ const ui = new UI({
     request();
   },
   async switchTheme(id) { T = await themes.load(id); this.changed(true); },
+  rerenderLabels() { labels.widths.clear(); loadFonts(); request(); },
   resetTheme() { T = themes.reset(); this.changed(true); },
 });
 
@@ -189,15 +191,7 @@ window.addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() =
 size();
 readHash();
 renderOverview();
-// Polices propres à un thème (chargées à la demande)
-function loadFonts() {
-  if (T.fontsUrl && !document.querySelector(`link[href="${T.fontsUrl}"]`)) {
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = T.fontsUrl; document.head.append(l);
-    l.onload = loadFonts;
-  }
-  const w = T.labels.commune.weight ? T.labels.commune.weight + ' ' : '';
-  document.fonts?.load(`${w}16px ${T.fonts.sc}`).then(() => document.fonts.load(`italic ${w}16px ${T.fonts.serif}`))
-    .then(() => { labels.widths.clear(); request(); }).catch(() => {});
-}
+// Polices du thème (chargées à la demande depuis Google Fonts)
+function loadFonts() { loadThemeFonts(T, () => { labels.widths.clear(); request(); }); }
 loadFonts();
-window.atlas = { view, R, labels, themes, get cost() { return cost; } }; // utile au débogage
+window.atlas = { view, R, labels, themes, scales, get cost() { return cost; } }; // utile au débogage

@@ -1,17 +1,48 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { LEVELS, PARAMS } from './scales.js?v=20261203005753';
-const LAYERS = [
-  ['fields', 'Champs', 'fill', 4, 0.1],
-  ['vines', 'Vignes', 'fill', 4, 0.1],
-  ['forest', 'Forêts', 'fill', 4, 0.1],
-  ['water', 'Plans d’eau', 'fill', 4, 0.1],
-  ['waterlines', 'Rivières', 'stroke', 20, 0.5],
-  ['paths', 'Chemins', 'stroke', 8, 0.1],
-  ['rail', 'Rail', 'stroke', 12, 0.2],
-  ['major', 'Axes principaux', 'fill', 30, 0.5],
-  ['roads', 'Rues', 'fill', 20, 0.5],
-  ['buildings', 'Bâtiments', 'fill', 3, 0.05],
+import { FONTS } from './fonts.js?v=20261203011736';
+import { LEVELS, PARAMS } from './scales.js?v=20261203011736';
+// Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
+// [chemin dans le thème, libellé, type, options]
+const FONT_FIELDS = (k, withCaps = true) => [
+  [`text.${k}.font`, 'Police', 'font'],
+  [`text.${k}.weight`, 'Graisse', 'select', [[300, 'Fine'], [400, 'Normale'], [600, 'Demi-grasse'], [700, 'Grasse'], [900, 'Très grasse']]],
+  [`text.${k}.italic`, 'Italique', 'check'],
+  ...(withCaps ? [[`text.${k}.caps`, 'Capitales', 'select', [['none', 'Normales'], ['small', 'Petites capitales'], ['upper', 'MAJUSCULES']]],
+    [`text.${k}.tracking`, 'Espacement des lettres', 'range', [0, 0.6, 0.01]]] : []),
+  [`text.${k}.color`, 'Couleur', 'color'],
 ];
+const STYLE = [
+  ['Noms des communes', FONT_FIELDS('commune'), [['text.chiefScale', 'Chazay : agrandissement', 'range', [1, 2.5, 0.05]]]],
+  ['Lieux-dits', FONT_FIELDS('place')],
+  ['Cours d’eau', FONT_FIELDS('water')],
+  ['Noms des fiches', FONT_FIELDS('marker', false)],
+  ['Tous les noms', [['labels.visible', 'Afficher les noms', 'check'], ['text.halo', 'Couleur du halo', 'color']]],
+  ['Papier', [['paper.color', 'Papier', 'color'], ['paper.table', 'Hors carte', 'color'], ['paper.frame', 'Cadre', 'color'],
+    ['paper.mottle', 'Marbrure', 'range', [0, 0.4, 0.005]], ['paper.grain', 'Grain', 'range', [0, 0.4, 0.005]]]],
+  ['Bâtiments', [['layers.buildings.visible', 'Afficher', 'check'], ['layers.buildings.fill', 'Couleur', 'color'], ['layers.buildings.stroke', 'Contour', 'color'],
+    ['layers.buildings.shadow', 'Ombre', 'color'], ['layers.buildings.roofLight', 'Toit éclairé', 'color'], ['layers.buildings.roofDark', 'Toit à l’ombre', 'color'],
+    ['layers.buildings.roofContrast', 'Contraste des toitures', 'range', [0, 1, 0.02]]]],
+  ['Axes principaux', [['layers.major.visible', 'Afficher', 'check'], ['layers.major.fill', 'Chaussée', 'color'], ['layers.major.stroke', 'Liseré', 'color']]],
+  ['Rues', [['layers.roads.visible', 'Afficher', 'check'], ['layers.roads.fill', 'Chaussée', 'color'], ['layers.roads.stroke', 'Liseré', 'color']]],
+  ['Chemins', [['layers.paths.visible', 'Afficher', 'check'], ['layers.paths.stroke', 'Couleur', 'color'],
+    ['layers.paths.dash.0', 'Longueur des tirets', 'range', [0, 12, 0.2]], ['layers.paths.dash.1', 'Espace entre tirets', 'range', [0, 12, 0.2]]]],
+  ['Rail', [['layers.rail.visible', 'Afficher', 'check'], ['layers.rail.stroke', 'Rail', 'color'], ['layers.rail.fill', 'Traverses', 'color']]],
+  ['Champs', [['layers.fields.visible', 'Afficher', 'check'], ['layers.fields.fill', 'Fond', 'color'], ['layers.fields.stroke', 'Contour', 'color']]],
+  ['Vignes', [['layers.vines.visible', 'Afficher', 'check'], ['layers.vines.fill', 'Fond', 'color'], ['layers.vines.stroke', 'Contour', 'color'],
+    ['layers.vines.rows', 'Rangs', 'color'], ['layers.vines.spacing', 'Écart des rangs', 'range', [1, 8, 0.1], ' m']]],
+  ['Forêts', [['layers.forest.visible', 'Afficher', 'check'], ['layers.forest.fill', 'Sol', 'color'], ['layers.forest.stroke', 'Lisière', 'color'],
+    ['layers.forest.canopy', 'Feuillage', 'color'], ['layers.forest.canopyLight', 'Feuillage éclairé', 'color'], ['layers.forest.shadow', 'Ombre des arbres', 'color']]],
+  ['Plans d’eau', [['layers.water.visible', 'Afficher', 'check'], ['layers.water.fill', 'Eau', 'color'], ['layers.water.stroke', 'Rive', 'color'], ['layers.water.lines', 'Lignes de rivage', 'color']]],
+  ['Rivières', [['layers.waterlines.visible', 'Afficher', 'check'], ['layers.waterlines.fill', 'Eau', 'color'], ['layers.waterlines.stroke', 'Berges', 'color']]],
+  ['Marqueurs des fiches', ['Quête', 'Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Souvenir', 'Point de vue', 'Autre'].map(c => [`quest.${c}`, c, 'color'])],
+];
+const QUEST_DEFAULT = { Quête: '#f2b632', Habitation: '#e3c189', Commerce: '#7fc25a', Ferme: '#d9894a', Monument: '#f4f1e6', 'Équipement': '#5fa8e0', Souvenir: '#e58a9c', 'Point de vue': '#67c6c9', Autre: '#c98be0' };
+const toHex = c => {
+  if (!c) return '#000000';
+  if (c[0] === '#') return c.length === 4 ? '#' + [...c.slice(1)].map(x => x + x).join('') : c.slice(0, 7);
+  const m = c.match(/\d+(\.\d+)?/g) || [0, 0, 0];
+  return '#' + m.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('');
+};
 
 const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
@@ -95,45 +126,83 @@ export class UI {
 
   // ---------- Personnalisation ----------
   buildStyle() {
-    const { app } = this, box = this.$('#styleBody');
+    const { app } = this, box = this.$('#styleBody'), th = app.themes;
+    const open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k));
     box.innerHTML = '';
-    const T = app.theme, th = app.themes;
-    const row = (html) => { const d = document.createElement('div'); d.className = 'row'; d.innerHTML = html; box.append(d); return d; };
+    const T = app.theme;
+    let pending = 0;
+    const later = (full = true) => { clearTimeout(pending); pending = setTimeout(() => full ? app.changed(true) : app.rerenderLabels(), full ? 180 : 0); };
 
-    const sel = row(`<label class="grow">Thème</label><select aria-label="Thème">${app.THEMES.map(t => `<option value="${t.id}">${t.name}</option>`).join('')}</select>`).querySelector('select');
+    // --- Thèmes : choix, création, import / export ---
+    const top = document.createElement('div'); top.className = 'themebar'; box.append(top);
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', 'Thème');
+    sel.innerHTML = th.all().map(t => `<option value="${t.id}">${t.name}${t.custom ? ' ·' : ''}</option>`).join('');
     sel.value = th.id;
     sel.onchange = async () => { await app.switchTheme(sel.value); this.buildStyle(); };
+    top.append(sel);
+    const acts = document.createElement('div'); acts.className = 'actions'; box.append(acts);
+    const a = (label, fn, cls) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; if (cls) b.className = cls; acts.append(b); };
+    a('Nouveau thème', async () => {
+      const name = prompt('Nom du nouveau thème (copie du thème affiché) :', T.name + ' bis');
+      if (!name) return;
+      const id = th.duplicate(name.trim()); await app.switchTheme(id); this.buildStyle();
+    }, 'primary');
+    if (th.isCustom()) {
+      a('Renommer', () => { const n = prompt('Nouveau nom :', T.name); if (n) { th.rename(n.trim()); this.buildStyle(); } });
+      a('Supprimer', async () => { if (!confirm(`Supprimer le thème « ${T.name} » ?`)) return; th.remove(); await app.switchTheme(app.themes.builtins[0].id); this.buildStyle(); });
+    } else a('Annuler mes retouches', () => { if (confirm('Revenir au thème d’origine ?')) { app.resetTheme(); this.buildStyle(); } });
+    a('Exporter', () => this.download(new Blob([th.exportJSON()], { type: 'application/json' }), `theme-${(T.name || 'atlas').replace(/\W+/g, '-')}.json`));
+    a('Importer', () => this.pickFile(async obj => { const id = th.importJSON(obj); await app.switchTheme(id); this.buildStyle(); }));
+    a('Exporter en SVG', () => this.exportSVG());
+    if (!th.isCustom()) {
+      const h = document.createElement('p'); h.className = 'hint';
+      h.textContent = 'Thème du dépôt : tes retouches sont gardées à part. « Nouveau thème » en fait une copie à toi.';
+      box.append(h);
+    }
 
-    const h = document.createElement('p'); h.className = 'hint'; h.textContent = 'Visibilité · couleur · épaisseur'; box.append(h);
+    // --- Sections du schéma ---
+    for (const [title, ...groups] of STYLE) {
+      const det = document.createElement('details'); det.dataset.k = title; det.open = open.has(title);
+      det.innerHTML = `<summary>${title}</summary>`; box.append(det);
+      for (const [path, label, type, opt, unit] of groups.flat()) {
+        const textOnly = path.startsWith('text.') || path === 'labels.visible';
+        const cur = path.startsWith('quest.') ? (th.get(path) ?? QUEST_DEFAULT[path.slice(6)]) : th.get(path);
+        const r = document.createElement('div'); r.className = 'row'; det.append(r);
+        const set = v => { th.set(path, v); later(!textOnly); };
+        if (type === 'color') {
+          r.innerHTML = `<label class="grow">${label}</label><input type="color">`;
+          const c = r.querySelector('input'); c.value = toHex(cur);
+          c.oninput = () => set(c.value);
+        } else if (type === 'check') {
+          r.innerHTML = `<label class="grow"><input type="checkbox">${label}</label>`;
+          const c = r.querySelector('input'); c.checked = !!cur; c.onchange = () => set(c.checked);
+        } else if (type === 'select') {
+          r.innerHTML = `<label class="grow">${label}</label><select>${opt.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>`;
+          const c = r.querySelector('select'); c.value = String(cur ?? opt[0][0]);
+          c.onchange = () => set(typeof opt[0][0] === 'number' ? +c.value : c.value);
+        } else if (type === 'font') {
+          r.innerHTML = `<label class="grow">${label}</label><select>${FONTS.map(([g, list]) => `<optgroup label="${g}">${list.map(f => `<option style="font-family:'${f}'">${f}</option>`).join('')}</optgroup>`).join('')}</select>`;
+          const c = r.querySelector('select'); c.value = cur; c.onchange = () => set(c.value);
+        } else if (type === 'range') {
+          const [min, max, step] = opt;
+          r.className = 'srow';
+          r.innerHTML = `<label>${label}</label><output></output><input type="range" min="${min}" max="${max}" step="${step}">`;
+          const c = r.querySelector('input'), o = r.querySelector('output');
+          const show = v => o.textContent = fmt(+v, step < 0.01 ? 3 : step < 0.1 ? 2 : 1) + (unit || '');
+          c.value = cur ?? min; show(c.value);
+          c.oninput = () => { show(c.value); set(+c.value); };
+        }
+      }
+    }
+  }
 
-    let pending = 0;
-    const later = full => { clearTimeout(pending); pending = setTimeout(() => app.changed(full), full ? 160 : 0); };
-    for (const [id, name, key, max, step] of LAYERS) {
-      const L = T.layers[id];
-      const r = row(`<label class="grow"><input type="checkbox">${name}</label><input type="color" aria-label="Couleur ${name}"><input type="range" min="0" max="${max}" step="${step}" aria-label="Épaisseur ${name}">`);
-      const [cb, col, rg] = r.querySelectorAll('input');
-      cb.checked = L.visible; col.value = L[key].slice(0, 7); rg.value = L.width;
-      cb.onchange = () => { th.set(`layers.${id}.visible`, cb.checked); later(true); };
-      col.oninput = () => { th.set(`layers.${id}.${key}`, col.value); later(true); };
-      rg.oninput = () => { th.set(`layers.${id}.width`, +rg.value); later(true); };
-    }
-    {
-      const r = row(`<label class="grow"><input type="checkbox">Noms de lieux</label><input type="color" aria-label="Couleur des noms">`);
-      const [cb, col] = r.querySelectorAll('input');
-      cb.checked = T.labels.visible; col.value = T.labels.ink;
-      cb.onchange = () => { th.set('labels.visible', cb.checked); later(false); };
-      col.oninput = () => { th.set('labels.ink', col.value); later(false); };
-    }
-    {
-      const r = row(`<label class="grow">Papier</label><input type="color" aria-label="Couleur du papier">`);
-      const col = r.querySelector('input'); col.value = T.paper.color;
-      col.oninput = () => { th.set('paper.color', col.value); th.set('labels.halo', col.value); later(true); };
-    }
-    const act = document.createElement('div'); act.className = 'actions'; box.append(act);
-    const a = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; act.append(b); };
-    a('Réinitialiser', async () => { app.resetTheme(); this.buildStyle(); });
-    a('Exporter SVG', () => this.exportSVG());
-    a('Exporter le thème', () => this.download(new Blob([th.exportJSON()], { type: 'application/json' }), `theme-${th.id}-perso.json`));
+  // Choix d'un fichier JSON sur l'appareil
+  pickFile(cb) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json';
+    i.onchange = async () => {
+      try { cb(JSON.parse(await i.files[0].text())); } catch (e) { alert('Fichier illisible : ' + e.message); }
+    };
+    i.click();
   }
 
   download(blob, name) {
@@ -146,8 +215,9 @@ export class UI {
   exportSVG() {
     const { geo, labels } = this.app, T = this.app.theme, [x, y, w, h] = geo.meta.bounds, Ly = T.layers;
     const out = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x} ${y} ${w} ${h}" width="${w}" height="${h}"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${T.paper.color}"/>`];
-    const poly = (id) => `fill="${Ly[id].fill}" stroke="${Ly[id].stroke}" stroke-width="${Ly[id].width}" fill-rule="evenodd"`;
-    const line = (id, color) => `fill="none" stroke="${color}" stroke-width="${Ly[id].width}" stroke-linecap="round" stroke-linejoin="round"`;
+    const W = { waterlines: 5, paths: 1.4, rail: 3.2, roads: 6.5, major: 10 };
+    const poly = (id) => `fill="${Ly[id].fill}" stroke="${Ly[id].stroke}" stroke-width="0.5" fill-rule="evenodd"`;
+    const line = (id, color) => `fill="none" stroke="${color}" stroke-width="${W[id]}" stroke-linecap="round" stroke-linejoin="round"`;
     const order = [['fields', poly('fields')], ['vines', poly('vines')], ['forest', poly('forest')], ['water', poly('water')],
       ['waterlines', line('waterlines', Ly.waterlines.stroke)], ['paths', line('paths', Ly.paths.stroke) + ` stroke-dasharray="${Ly.paths.dash.join(' ')}"`],
       ['rail', line('rail', Ly.rail.stroke)], ['roads', line('roads', Ly.roads.fill)], ['major', line('major', Ly.major.fill)], ['buildings', poly('buildings')]];
@@ -158,7 +228,7 @@ export class UI {
       out.push('</g>');
     }
     if (T.labels.visible) {
-      out.push(`<g font-family="Georgia, serif" text-anchor="middle" fill="${T.labels.ink}" stroke="${T.labels.halo}" stroke-width="4" paint-order="stroke">`);
+      out.push(`<g font-family="Georgia, serif" text-anchor="middle" fill="${T.text.commune.color}" stroke="${T.text.halo}" stroke-width="4" paint-order="stroke">`);
       for (const l of labels) out.push(`<text x="${l.x}" y="${l.y}" font-size="${l.kind === 'commune' ? 95 : 70}">${l.name.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</text>`);
       out.push('</g>');
     }
@@ -219,6 +289,7 @@ export class UI {
     a('Réinitialiser ce niveau', () => { app.scales.resetLevel(this.level); this.pickLevel(this.level, false); redraw(); });
     a('Tout réinitialiser', () => { if (confirm('Revenir aux réglages par défaut pour tous les niveaux ?')) { app.scales.resetAll(); this.pickLevel(this.level, false); redraw(); } });
     a('Exporter les réglages', () => this.download(new Blob([app.scales.exportJSON()], { type: 'application/json' }), 'echelles.json'));
+    a('Importer des réglages', () => this.pickFile(obj => { try { app.scales.importJSON(obj); this.pickLevel(this.level, false); redraw(); } catch (e) { alert(e.message); } }));
     this.level = 0;
   }
 

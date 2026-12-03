@@ -1,6 +1,6 @@
 // Rendu Canvas de la géographie. Aucune donnée n'est modifiée : le thème ne
 // fait que décider COMMENT dessiner chaque entité réelle.
-import { mix, alpha, shade, rgb } from './color.js?v=20261203005753';
+import { mix, alpha, shade, rgb } from './color.js?v=20261203011736';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const fade = (z, r) => r ? clamp((z - r[0]) / (r[1] - r[0]), 0, 1) : 1;
@@ -104,8 +104,8 @@ export class Renderer {
     ctx.save();
     ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.clip();
     ctx.fillStyle = T.paper.color; ctx.fillRect(bx, by, bw, bh);
-    if (T.paper.mottle * S('paperTex') > 0) {
-      ctx.globalAlpha = Math.min(1, T.paper.mottle * S('paperTex'));
+    if (T.paper.mottle > 0) {
+      ctx.globalAlpha = Math.min(1, T.paper.mottle);
       ctx.fillStyle = this.pattern('mottle', 1, () => this.mottleTile(), 1400);
       ctx.fillRect(bx, by, bw, bh);
       ctx.globalAlpha = 1;
@@ -114,17 +114,18 @@ export class Renderer {
 
     // --- Champs : ton légèrement varié par parcelle ---
     const F = Ly.fields, sa = S('surfaces');
+    const olPx = S('outlines') * this.dpr * px; // contour des surfaces, en px écran
     if (F.visible && sa > 0) {
       const n = 5;
       for (const c of this.grid.fields.visible(r)) {
         for (let t = 0; t < n; t++) {
           const p = this.grid.fields.path(c, 't' + t, i => hash(i) % n === t);
           if (!p) continue;
-          ctx.globalAlpha = sa; ctx.fillStyle = shade(F.fill, (t - 2) / 2 * F.jitter * S('fieldJitter'));
+          ctx.globalAlpha = sa; ctx.fillStyle = shade(F.fill, (t - 2) / 2 * S('fieldJitter'));
           ctx.fill(p, 'evenodd');
         }
         ctx.globalAlpha = 1;
-        if (F.width > 0) { ctx.strokeStyle = F.stroke; ctx.lineWidth = F.width * S('outlines') * this.dpr * px; ctx.stroke(this.grid.fields.path(c)); }
+        if (olPx > 0) { ctx.strokeStyle = F.stroke; ctx.lineWidth = olPx; ctx.stroke(this.grid.fields.path(c)); }
         yield;
       }
     }
@@ -137,7 +138,7 @@ export class Renderer {
         const p = this.grid.vines.path(c);
         ctx.globalAlpha = sa; ctx.fillStyle = V.fill; ctx.fill(p, 'evenodd'); ctx.globalAlpha = 1;
         if (rows > 0) for (const i of c.idx) if (inRect(this.L.vines[i], r)) this.vineRows(i, rows);
-        if (V.width > 0) { ctx.strokeStyle = V.stroke; ctx.lineWidth = V.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
+        if (olPx > 0) { ctx.strokeStyle = V.stroke; ctx.lineWidth = olPx; ctx.stroke(p); }
         yield;
       }
     }
@@ -156,14 +157,14 @@ export class Renderer {
           ctx.globalAlpha = 1;
         }
         ctx.globalAlpha = 1;
-        const edge = Fo.edge * S('forestEdge');
+        const edge = S('forestEdge');
         if (edge > 0) {
           ctx.save(); ctx.clip(p, 'evenodd');
           ctx.strokeStyle = alpha(Fo.stroke, Math.min(1, edge));
           ctx.lineWidth = Math.max(9, 5 * this.dpr * px); ctx.stroke(p);
           ctx.restore();
         }
-        if (Fo.width > 0) { ctx.strokeStyle = Fo.stroke; ctx.lineWidth = Fo.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
+        if (olPx > 0) { ctx.strokeStyle = Fo.stroke; ctx.lineWidth = olPx; ctx.stroke(p); }
         yield;
       }
     }
@@ -198,19 +199,19 @@ export class Renderer {
           }
           ctx.restore();
         }
-        if (W.width > 0) { ctx.strokeStyle = W.stroke; ctx.lineWidth = W.width * S('outlines') * this.dpr * px; ctx.stroke(p); }
+        if (olPx > 0) { ctx.strokeStyle = W.stroke; ctx.lineWidth = olPx; ctx.stroke(p); }
         yield;
       }
     }
 
     // --- Lignes : cours d'eau, chemins, rail, routes ---
     // Épaisseur : valeur du thème × réglage du niveau de zoom (0 = masqué)
-    const lw = (L, key) => { const m = S(key); return m <= 0.001 ? 0 : Math.max(L.width * m, L.minPx * Math.min(1, m) * this.dpr * px); };
+    const lw = (L, key) => { const w = S(key); return w <= 0.01 ? 0 : w * this.dpr * px; }; // px écran -> unités monde
     const WL = Ly.waterlines;
     if (WL.visible && lw(WL, 'waterlines') > 0) {
       const w = lw(WL, 'waterlines');
       const cells = this.grid.waterlines.visible(r, w);
-      ctx.strokeStyle = WL.stroke; ctx.lineWidth = w + 1.6 * S('casing') * this.dpr * px;
+      ctx.strokeStyle = WL.stroke; ctx.lineWidth = w + 2 * S('casing') * this.dpr * px;
       for (const c of cells) ctx.stroke(this.grid.waterlines.path(c));
       if (w * k > 2.5) {
         ctx.strokeStyle = WL.fill; ctx.lineWidth = w;
@@ -221,7 +222,7 @@ export class Renderer {
 
     const P = Ly.paths;
     if (P.visible && lw(P, 'paths') > 0) {
-      const a = fade(z, T.lod.paths);
+      const a = 1; // visibilité réglée par l'épaisseur (0 = masqué) dans l'éditeur de zoom
       if (a > 0) {
         ctx.globalAlpha = a;
         ctx.strokeStyle = P.stroke; ctx.lineWidth = lw(P, 'paths');
@@ -253,7 +254,7 @@ export class Renderer {
     for (const n of roads) cellsOf[n] = this.grid[n].visible(r, lw(Ly[n], n));
     for (const n of roads) {
       const L = Ly[n], w = lw(L, n);
-      ctx.strokeStyle = L.stroke; ctx.lineWidth = w + 2 * L.casingPx * S('casing') * this.dpr * px;
+      ctx.strokeStyle = L.stroke; ctx.lineWidth = w + 2 * S('casing') * this.dpr * px;
       for (const c of cellsOf[n]) ctx.stroke(this.grid[n].path(c));
       yield;
     }
@@ -294,12 +295,13 @@ export class Renderer {
     const ctx = this.ctx, T = this.T, B = T.layers.buildings, z = this.z, k = this.k, px = 1 / k, r = this.r;
     const G = this.grid.buildings, S = this.S;
     const cells = G.visible(r);
-    const n = 4, tone = i => hash(i + 7) % n, jit = B.jitter * S('bJitter');
+    const n = 4, tone = i => hash(i + 7) % n, jit = S('bJitter');
     const round = S('bRound');             // m : arrondi vectoriel (trait rond de même couleur)
     const merge = S('bMerge');             // m : fusion (fermeture morphologique sur image)
-    const sh = S('bShadow'), ol = S('bOutline'), olW = B.width * S('bOutlineW') * this.dpr * px * clamp(z / 8, 0.6, 1.4);
-    const [sox, soy] = B.shadowOffset, sl = S('bShadowLen');
-    const sm = Math.max(1, 1.2 * this.dpr * px / Math.hypot(sox, soy)) * sl;
+    const sh = S('bShadow'), olW = S('bOutline') * this.dpr * px, ol = olW > 0 ? 1 : 0;
+    // Ombre : lumière du nord-ouest ; longueur en mètres, au moins 1 px pour rester visible
+    const sl = S('bShadowLen'), sd = sl > 0 ? Math.max(sl, 1.2 * this.dpr * px) : 0;
+    const sox = 0.59, soy = 0.81, sm = sd;
 
     // Remplit (et arrondit) toutes les emprises visibles avec une couleur donnée ou par tons
     const fillAll = (g, color) => {
@@ -447,7 +449,7 @@ export class Renderer {
     ctx.clip(this.feature('buildings', i), 'evenodd');
     for (const [poly, nx, ny] of facets) {
       const d = nx * lx + ny * ly;
-      ctx.fillStyle = d > 0 ? alpha(B.roofLight, d * a * B.roofContrast) : alpha(B.roofDark, -d * a * B.roofContrast * 0.85);
+      ctx.fillStyle = d > 0 ? alpha(B.roofLight, d * a * (B.roofContrast ?? 0.38)) : alpha(B.roofDark, -d * a * (B.roofContrast ?? 0.38) * 0.85);
       ctx.beginPath(); poly.forEach((p, j) => j ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.closePath(); ctx.fill();
     }
     ctx.strokeStyle = alpha(B.stroke, 0.55 * a);
@@ -499,7 +501,7 @@ export class Renderer {
   }
 
   treePattern() {
-    const Fo = this.T.layers.forest, crown = Fo.crown * this.S('treeSize'), size = crown * 9;
+    const crown = this.S('treeSize'), size = crown * 9;
     const px = clamp(2 ** Math.ceil(Math.log2(size * this.k)), 32, 512);
     return this.pattern('trees', px + ':' + crown.toFixed(2), () => this.treeTile(px, size, crown), size);
   }
