@@ -147,6 +147,25 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .qlpick{display:flex;flex-direction:column;gap:2px;max-height:180px;overflow:auto;padding:4px 0 4px 4px}
 .qlpick label{display:flex!important;flex-direction:row!important;align-items:center;gap:8px;margin:0!important;font-size:15px}
 .qlpick input{width:18px;height:18px;accent-color:#6e4b2c}
+.qcard{border:1px solid var(--edge);border-radius:10px;padding:8px;margin:8px 0;background:rgba(255,250,240,.6)}
+.qcard.done{opacity:.6}
+.qhead{display:flex;align-items:center;gap:5px;margin-bottom:6px}
+.qhead select{flex:1;min-width:0;font:14px var(--serif);padding:6px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qhead button{flex:none;width:30px;height:30px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);padding:0;font:14px sans-serif}
+.qcard textarea,.qcard input[type=text]{width:100%;margin:3px 0}
+.qsite{display:flex!important;flex-direction:row!important;align-items:center;gap:6px;font-size:13px!important;margin:4px 0 0!important}
+.qnotes.brief{padding:10px 12px;border-left:3px solid #e0a21b;background:rgba(224,162,27,.08);border-radius:0 8px 8px 0}
+.qlist li.text,.qlist li.choice{flex-direction:column;align-items:stretch;gap:8px;cursor:default}
+.qq{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.qmark{width:26px;height:26px;border-radius:50%;background:#e0a21b;color:#1d140c;display:grid;place-items:center;flex:none;font:700 15px sans-serif}
+.qzone{display:flex;flex-wrap:wrap;gap:6px}
+.qzone input{flex:1 1 160px;font:16px var(--serif);padding:9px 10px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qzone button{font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qzone button.primary{background:var(--ink);color:#f8f0dc}
+.qzone button.bad{background:#c94a3a;color:#fff;border-color:#c94a3a;opacity:.7}
+.qfb{margin:0;font-size:14px;color:#b0392b;min-height:0}
+.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -183,7 +202,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
     <label>Pictogramme<button type="button" id="fIcon" class="iconbtn"></button></label>
     <div id="fIcons" class="icongrid" hidden></div>
     <label>Adresse<input id="fAddr" type="text" autocomplete="off"></label>
-    <label>Notes<textarea id="fNotes" rows="3"></textarea></label>
+    <label>Briefing — quoi faire ici<textarea id="fNotes" rows="3" placeholder="Affiché en tête du journal du lieu"></textarea></label>
     <label>Objectifs <small>(dans l’ordre : chacun débloque le suivant)</small></label>
     <div id="fQuests"></div>
     <button type="button" id="fAddQuest" class="addq">＋ Ajouter un objectif</button>
@@ -213,7 +232,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203022321';
+const VERSION = '20261203022753';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -225,6 +244,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203022321"></script>
+<script type="module" src="js/main.js?v=20261203022753"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
 // Assemblage : données → thème → rendu → navigation → interface.
-import { View } from './view.js?v=20261203022321';
-import { Renderer, grainTile } from './render.js?v=20261203022321';
-import { Labels } from './labels.js?v=20261203022321';
-import { Themes } from './theme.js?v=20261203022321';
-import { UI } from './ui.js?v=20261203022321';
-import { Selection } from './select.js?v=20261203022321';
-import { Locator } from './locate.js?v=20261203022321';
-import { loadThemeFonts } from './fonts.js?v=20261203022321';
-import { QuestLines } from './questlines.js?v=20261203022321';
-import { Scales } from './scales.js?v=20261203022321';
+import { View } from './view.js?v=20261203022753';
+import { Renderer, grainTile } from './render.js?v=20261203022753';
+import { Labels } from './labels.js?v=20261203022753';
+import { Themes } from './theme.js?v=20261203022753';
+import { UI } from './ui.js?v=20261203022753';
+import { Selection } from './select.js?v=20261203022753';
+import { Locator } from './locate.js?v=20261203022753';
+import { loadThemeFonts } from './fonts.js?v=20261203022753';
+import { QuestLines } from './questlines.js?v=20261203022753';
+import { Scales } from './scales.js?v=20261203022753';
 
 const THEMES = [{ id: 'pierres-dorees', name: 'Pierres dorées' }, { id: 'gravure', name: 'Gravure' }, { id: 'gravure-perso', name: 'Gravure (perso)' }, { id: 'san-andreas', name: 'San Andreas' }, { id: 'gta-vi', name: 'GTA VI · Vice City' }, { id: 'gta-vi-carte', name: 'GTA VI · carte du jeu' }];
 
@@ -16,7 +16,7 @@ const stage = document.getElementById('stage');
 const cv = document.getElementById('map');
 const ctx = cv.getContext('2d', { alpha: false });
 
-const V = '20261203022321'; // estampillé par tools/bump.py
+const V = '20261203022753'; // estampillé par tools/bump.py
 const [geo, lab, ann, scalesDefaults, fichesPub] = await Promise.all(['data/chazay.geo.json', 'data/labels.json', 'data/annotations.json', 'config/echelles.json', 'data/fiches.json']
   .map(u => fetch(`${u}?v=${V}`).then(r => r.json())));
 
@@ -191,7 +191,8 @@ sel = new Selection({ geo, R, view, get ui() { return ui; }, get theme() { retur
 view.onTap = (x, y) => sel.tap(x, y);
 ql = new QuestLines({ get sel() { return sel; }, get ui() { return ui; }, request });
 sel.ql = ql;
-const loc = new Locator({ geo, view, request, points: () => sel.points(), setHere: k => { sel.here = k; request(); } }, georef);
+const loc = new Locator({ geo, view, request, points: () => sel.points(), setHere: k => { sel.here = k; if (sel.cur?.key === k) sel.renderQuest(); request(); },
+  onArrive: k => { if (!document.querySelector('.sheet.open')) sel.openQuest(k); } }, georef);
 stage.addEventListener('pointerdown', () => { loc.follow = false; });
 view.onLongPress = (x, y) => sel.longPress(x, y);
 let rs = 0;

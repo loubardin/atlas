@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203022321';
-import { fontCSS } from './labels.js?v=20261203022321';
-import { alpha } from './color.js?v=20261203022321';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203022753';
+import { fontCSS } from './labels.js?v=20261203022753';
+import { alpha } from './color.js?v=20261203022753';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -17,6 +17,8 @@ const initial = n => {
 };
 const INK = '#1d140c'; // encre des médaillons, identique dans tous les thèmes
 const CATS = ['Habitation', 'Commerce', 'Ferme', 'Monument', 'Équipement', 'Quête', 'Souvenir', 'Point de vue', 'Autre'];
+// Comparaison de réponses : sans accents, casse, ponctuation ni espaces superflus
+const norm = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const fmt = (x, d = 0) => x.toFixed(d).replace('.', ',');
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -134,7 +136,7 @@ export class Selection {
   buildSheet() {
     const $ = s => document.querySelector(s);
     this.el = { title: $('#fTitle'), facts: $('#fFacts'), name: $('#fName'), cat: $('#fCat'), addr: $('#fAddr'), notes: $('#fNotes'), icon: $('#fIcon'), grid: $('#fIcons'), quests: $('#fQuests'), after: $('#fAfter') };
-    $('#fAddQuest').onclick = () => { this.syncDraft(); this.draft.push({ t: '', done: false }); this.renderDraft(true); };
+    $('#fAddQuest').onclick = () => { this.draft.push({ t: '', done: false, type: 'check' }); this.renderDraft(true); };
     this.buildQuestSheet();
     // Grille des pictogrammes (aucun = bulle avec initiale)
     this.el.grid.innerHTML = `<button data-i="" class="none">Bulle</button>` + ICON_GROUPS.map(([g, list]) =>
@@ -186,7 +188,14 @@ export class Selection {
     if (!this.cur) return;
     const k = this.cur.key;
     this.syncDraft();
-    const quests = this.draft.filter(q => q.t.trim()).map(q => ({ t: q.t.trim(), done: !!q.done }));
+    const quests = this.draft.filter(q => q.t && q.t.trim()).map(q => {
+      const o = { t: q.t.trim(), done: !!q.done, type: q.type || 'check' };
+      if (o.type === 'text') o.answers = q.answers || [];
+      if (o.type === 'choice') { o.choices = q.choices || []; o.correct = q.correct || 0; }
+      if (q.hint && o.type !== 'check') o.hint = q.hint.trim();
+      if (q.onsite) o.onsite = true;
+      return o;
+    });
     const d = { name: this.el.name.value.trim(), cat: this.el.cat.value, addr: this.el.addr.value.trim(), notes: this.el.notes.value.trim(),
       ...(this.icon ? { icon: this.icon } : {}), ...(quests.length ? { quests } : {}), ...(this.el.after.value ? { after: this.el.after.value } : {}) };
     if (!d.name && !d.cat && !d.addr && !d.notes && !quests.length) { delete this.fiches[k]; this.fiches[k] = null; }
@@ -201,20 +210,38 @@ export class Selection {
   renderDraft(focusLast) {
     const box = this.el.quests;
     box.innerHTML = '';
+    const esc = v => String(v ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
     this.draft.forEach((q, n) => {
-      const r = document.createElement('div'); r.className = 'qedit' + (q.done ? ' done' : '');
-      r.innerHTML = `<span class="qn">${n + 1}</span><input type="text" placeholder="Objectif ${n + 1}" autocomplete="off"><button aria-label="Monter">↑</button><button aria-label="Descendre">↓</button><button aria-label="Supprimer">✕</button>`;
-      const [inp, up, down, del] = r.querySelectorAll('input, button');
-      inp.value = q.t;
-      inp.oninput = () => { q.t = inp.value; };
-      up.onclick = () => { if (n) { this.syncDraft(); [this.draft[n - 1], this.draft[n]] = [this.draft[n], this.draft[n - 1]]; this.renderDraft(); } };
-      down.onclick = () => { if (n < this.draft.length - 1) { this.syncDraft(); [this.draft[n + 1], this.draft[n]] = [this.draft[n], this.draft[n + 1]]; this.renderDraft(); } };
-      del.onclick = () => { this.syncDraft(); this.draft.splice(n, 1); this.renderDraft(); };
+      q.type ||= 'check';
+      const r = document.createElement('div'); r.className = 'qcard' + (q.done ? ' done' : '');
+      r.innerHTML = `<div class="qhead"><span class="qn">${n + 1}</span>
+          <select><option value="check">Action à cocher</option><option value="text">Question (réponse écrite)</option><option value="choice">QCM</option></select>
+          <button aria-label="Monter">↑</button><button aria-label="Descendre">↓</button><button aria-label="Supprimer">✕</button></div>
+        <textarea rows="2" class="qt" placeholder="${q.type === 'check' ? 'Ce qu’il faut faire' : 'La question'}">${esc(q.t)}</textarea>
+        ${q.type === 'text' ? `<input type="text" class="qa" placeholder="Réponses acceptées, séparées par des virgules" value="${esc((q.answers || []).join(', '))}">` : ''}
+        ${q.type === 'choice' ? `<textarea rows="3" class="qc" placeholder="Un choix par ligne ; mets * devant la bonne réponse">${esc((q.choices || []).map((c, i) => (i === q.correct ? '*' : '') + c).join('\n'))}</textarea>` : ''}
+        ${q.type !== 'check' ? `<input type="text" class="qh" placeholder="Indice (facultatif, proposé après une erreur)" value="${esc(q.hint)}">` : ''}
+        <label class="qsite"><input type="checkbox"${q.onsite ? ' checked' : ''}> Validable sur place uniquement (GPS)</label>`;
+      const [type] = r.querySelectorAll('select'); type.value = q.type;
+      const [up, down, del] = r.querySelectorAll('.qhead button');
+      type.onchange = () => { q.type = type.value; this.renderDraft(); };
+      r.querySelector('.qt').oninput = e => { q.t = e.target.value; };
+      const qa = r.querySelector('.qa'); if (qa) qa.oninput = () => { q.answers = qa.value.split(',').map(x => x.trim()).filter(Boolean); };
+      const qc = r.querySelector('.qc'); if (qc) qc.oninput = () => {
+        const lines = qc.value.split('\n').map(x => x.trim()).filter(Boolean);
+        q.correct = Math.max(0, lines.findIndex(x => x.startsWith('*')));
+        q.choices = lines.map(x => x.replace(/^\*\s*/, ''));
+      };
+      const qh = r.querySelector('.qh'); if (qh) qh.oninput = () => { q.hint = qh.value; };
+      r.querySelector('.qsite input').onchange = e => { q.onsite = e.target.checked; };
+      up.onclick = () => { if (n) { [this.draft[n - 1], this.draft[n]] = [this.draft[n], this.draft[n - 1]]; this.renderDraft(); } };
+      down.onclick = () => { if (n < this.draft.length - 1) { [this.draft[n + 1], this.draft[n]] = [this.draft[n], this.draft[n + 1]]; this.renderDraft(); } };
+      del.onclick = () => { this.draft.splice(n, 1); this.renderDraft(); };
       box.append(r);
     });
-    if (focusLast) box.querySelector('.qedit:last-child input')?.focus();
+    if (focusLast) box.querySelector('.qcard:last-child .qt')?.focus();
   }
-  syncDraft() { this.el.quests.querySelectorAll('.qedit input').forEach((inp, n) => { if (this.draft[n]) this.draft[n].t = inp.value; }); }
+  syncDraft() {} // les champs écrivent directement dans le brouillon
 
   // Visible pour le joueur ? (sans module de quêtes : tout est visible)
   shown(key) { return !this.ql || this.ql.creator || this.ql.isVisible(key); }
@@ -276,6 +303,7 @@ export class Selection {
     const qi = this.ql?.info(k);
     this.q.meta.textContent = [qi ? `Quête « ${qi.name} » · étape ${qi.n}/${qi.total}` : '', d.cat, d.addr].filter(Boolean).join(' · ');
     this.q.notes.textContent = d.notes || ''; this.q.notes.hidden = !d.notes;
+    this.q.notes.classList.toggle('brief', !!d.notes);
     const ul = this.q.list; ul.innerHTML = '';
     const done = q.filter(x => x.done).length;
     if (st === 'locked') {
@@ -294,14 +322,47 @@ export class Selection {
         // seul le dernier objectif coché peut être décoché (l'ordre reste cohérent)
         if (n === (first < 0 ? q.length : first) - 1) li.onclick = () => this.check(k, n, false);
       } else if (n === first) {
-        li.className = 'now'; li.innerHTML = `<span class="box"></span><span></span>`;
-        li.lastChild.textContent = x.t;
-        li.onclick = () => this.check(k, n, true);
+        this.renderCurrent(li, k, n, x);
       } else {
         li.className = 'lock'; li.innerHTML = `<span class="box">🔒</span><span>Objectif verrouillé</span>`;
       }
       ul.append(li);
     });
+  }
+
+  // Objectif en cours : case, question ou QCM ; « sur place » exige d'y être (GPS)
+  renderCurrent(li, k, n, x) {
+    const type = x.type || 'check';
+    li.className = 'now ' + type;
+    const away = x.onsite && this.here !== k;
+    if (type === 'check') {
+      li.innerHTML = `<span class="box"></span><span></span>`;
+      li.lastChild.textContent = x.t;
+      if (!away) li.onclick = () => this.check(k, n, true);
+    } else {
+      li.innerHTML = `<div class="qq"><span class="qmark">?</span><span class="qtext"></span></div><div class="qzone"></div><p class="qfb"></p>`;
+      li.querySelector('.qtext').textContent = x.t;
+      const zone = li.querySelector('.qzone'), fb = li.querySelector('.qfb');
+      const wrong = () => {
+        li.classList.remove('shake'); void li.offsetWidth; li.classList.add('shake');
+        x._miss = (x._miss || 0) + 1;
+        fb.textContent = 'Raté.' + (x.hint ? ' Indice : ' + x.hint : '');
+      };
+      if (away) zone.innerHTML = '';
+      else if (type === 'text') {
+        zone.innerHTML = `<input type="text" autocomplete="off" placeholder="Ta réponse" enterkeyhint="done"><button class="primary">Valider</button>`;
+        const inp = zone.querySelector('input'), ok = zone.querySelector('button');
+        const go = () => { if (!inp.value.trim()) return; (x.answers || []).some(a => norm(a) === norm(inp.value)) ? this.check(k, n, true) : wrong(); };
+        ok.onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+      } else {
+        (x.choices || []).forEach((c, i) => {
+          const b = document.createElement('button'); b.textContent = c;
+          b.onclick = () => i === (x.correct || 0) ? this.check(k, n, true) : (b.classList.add('bad'), b.disabled = true, wrong());
+          zone.append(b);
+        });
+      }
+    }
+    if (away) li.insertAdjacentHTML('beforeend', '<p class="qfb">📍 Rends-toi sur place pour valider.</p>');
   }
 
   check(k, n, value) {
