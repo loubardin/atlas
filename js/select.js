@@ -3,9 +3,9 @@
 //    géométrie ne change pas) ;
 //  - lieu libre (appui long) : clé « p:x,y », coordonnées stockées dans la fiche.
 // Mémorisées sur l'appareil, exportables, complétées par data/fiches.json.
-import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203021415';
-import { fontCSS } from './labels.js?v=20261203021415';
-import { alpha } from './color.js?v=20261203021415';
+import { drawIcon, iconSVG, ICON_GROUPS, ICONS } from './icons.js?v=20261203021853';
+import { fontCSS } from './labels.js?v=20261203021853';
+import { alpha } from './color.js?v=20261203021853';
 
 const KEY = 'atlas.fiches';
 // Initiale d'un nom, sans l'article : « le Baboin » -> B, « L’Église » -> É
@@ -268,7 +268,8 @@ export class Selection {
     this.q.title.textContent = d.name || 'Lieu';
     this.q.icon.innerHTML = d.icon ? iconSVG(d.icon, 22) : `<b>${initial(d.name || '?')}</b>`;
     this.q.icon.style.background = (T.quest?.[d.cat] || QUEST[d.cat] || QUEST.default);
-    this.q.meta.textContent = [d.cat, d.addr].filter(Boolean).join(' · ');
+    const qi = this.ql?.info(k);
+    this.q.meta.textContent = [qi ? `Quête « ${qi.name} » · étape ${qi.n}/${qi.total}` : '', d.cat, d.addr].filter(Boolean).join(' · ');
     this.q.notes.textContent = d.notes || ''; this.q.notes.hidden = !d.notes;
     const ul = this.q.list; ul.innerHTML = '';
     const done = q.filter(x => x.done).length;

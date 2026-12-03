@@ -1,6 +1,6 @@
 // Interface discrète : commandes, recherche, personnalisation, échelle.
-import { FONTS } from './fonts.js?v=20261203021415';
-import { LEVELS, PARAMS } from './scales.js?v=20261203021415';
+import { FONTS } from './fonts.js?v=20261203021853';
+import { LEVELS, PARAMS } from './scales.js?v=20261203021853';
 // Schéma de l'éditeur de style : chaque propriété du thème a son contrôle.
 // [chemin dans le thème, libellé, type, options]
 const FONT_FIELDS = (k, withCaps = true) => [
@@ -53,6 +53,7 @@ const ICON = {
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   brush: '<path d="M4 20c3 0 4-1.5 4-3.5S9.5 13 11 13s2.5 1.5 2.5 3S12 20 4 20z"/><path d="M12.5 13.5L20 4"/>',
   levels: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  quests: '<path d="M5 21V3.5"/><path d="M5 4h12l-2.5 4L17 12H5"/>',
   hide: '<path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.5"/><path d="M4 20L20 4"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
 };
@@ -75,6 +76,7 @@ export class UI {
     btn('minus', 'Dézoomer', () => app.view.zoomAt(0.5, app.view.W / 2, app.view.H / 2, true));
     btn('home', 'Recentrer', () => app.view.reset());
     btn('locate', 'Ma position', () => app.locate());
+    btn('quests', 'Quêtes', () => app.openQuests());
     btn('search', 'Rechercher un lieu', () => this.openSheet('search'));
     btn('brush', 'Personnaliser la carte', () => this.openSheet('style'));
     btn('levels', 'Réglages par niveau de zoom', () => this.openSheet('scales'));

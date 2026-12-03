@@ -127,6 +127,16 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 .qlist .ok .box{background:#3fae5a;border-color:#3fae5a;color:#fff}
 .qlist .now{font-weight:600;cursor:pointer}.qlist .now .box{border-color:#e0a21b;box-shadow:0 0 0 3px rgba(224,162,27,.25)}
 .qlist .lock{opacity:.45;font-style:italic}.qlist .lock .box{border-style:dashed;font-size:12px}
+.qlrow{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:left;padding:12px 4px;border:0;border-bottom:1px solid rgba(74,56,38,.12);background:none;color:var(--ink);font:16px var(--serif)}
+.qlrow b{font-weight:600}.qlrow small{opacity:.65;font-size:13px;align-self:center}
+.qlrow .bar{grid-column:1/-1;height:4px;border-radius:2px;background:rgba(74,56,38,.15);overflow:hidden}
+.qlrow .bar i{display:block;height:100%;background:#3fae5a}
+.qlname{width:100%;font:600 17px var(--serif);padding:9px 10px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qlstep{display:flex;align-items:center;gap:5px;margin:6px 0}
+.qlstep select{flex:1 1 auto;min-width:0;font:15px var(--serif);padding:7px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
+.qlstep .free{display:flex;align-items:center;gap:4px;font-size:13px;flex-direction:row!important;margin:0!important}
+.qlstep button{flex:none;width:30px;height:32px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink);padding:0;font:14px sans-serif}
+#quetes{max-height:60vh}
 .ver{margin:8px 0 0;font:11px -apple-system,sans-serif;opacity:.45;text-align:center}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .actions button{flex:1 1 auto;font:15px var(--serif);padding:9px 12px;border:1px solid var(--edge);border-radius:8px;background:#fffaf0;color:var(--ink)}
@@ -181,6 +191,10 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
     <div class="actions"><button id="qEdit">Modifier le lieu</button><button id="qReset">Recommencer</button></div>
   </div>
 </section>
+<section class="sheet" id="quetes" hidden>
+  <header><h2 id="qlTitle">Quêtes</h2><button class="x" aria-label="Fermer"></button></header>
+  <div id="qlBody" class="scroll form"></div>
+</section>
 <section class="sheet" id="style" hidden>
   <header><h2>Personnaliser</h2><button class="x" aria-label="Fermer"></button></header>
   <div id="styleBody" class="scroll"></div>
@@ -189,7 +203,7 @@ body{font:16px/1.35 var(--serif);color:var(--ink);-webkit-user-select:none;user-
 <script>
 // Mise à jour automatique (indispensable pour l'app ajoutée à l'écran d'accueil iOS,
 // qui n'a pas de bouton recharger) : au lancement et à chaque retour au premier plan.
-const VERSION = '20261203021415';
+const VERSION = '20261203021853';
 function checkUpdate() {
   fetch('version.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.json()).then(j => {
     if (!j.v || j.v === VERSION) return;
@@ -201,6 +215,6 @@ addEventListener('DOMContentLoaded', () => { const v = VERSION; document.getElem
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 </script>
-<script type="module" src="js/main.js?v=20261203021415"></script>
+<script type="module" src="js/main.js?v=20261203021853"></script>
 </body>
 </html>
